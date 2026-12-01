@@ -204,7 +204,7 @@ def register(app: Any, attending: Attending | None = None) -> Attending:
 
         With `surface`, only the questions dealt to that surface. A question
         past its expiry is not waiting and is not dealt. Reading the deal
-        deals: a question nobody had asked about is given its surface here.
+        deals: a waiting question with no surface is given one here.
         """
         async with get_session() as session:
             now = datetime.now(UTC)
