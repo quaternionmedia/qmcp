@@ -178,13 +178,13 @@ An answer that parses as neither yes nor no is re-asked rather than guessed
 at, and submits nothing if the retry budget is exhausted.
 `docs/integrations/voice.md` covers the setup, the bounds and the caveats.
 
-## Which surface a question is shown on
+## Which surfaces a question is shown on
 
 A person may have several places open that show the queue: a window, a
 terminal front end, a page, a session that reads the queue through a tool,
-on one machine or several. Each is a surface. The server deals each waiting
-question to one of them, so a question is shown first where it can be read
-in full and no surface is handed all of them.
+on one machine or several. Each is a surface. A question is listed on every
+attending surface that can show it, so one that needs only text is on each
+screen and one that needs more is only where that can be shown.
 
 **A question says what it needs shown**, in its context, as words:
 
@@ -207,48 +207,42 @@ It goes on attending while it says so again inside the lease the answer
 states, and `DELETE` on the same address says it has stopped. A name is
 lower-case letters, digits and `. _ : -`.
 
-**`GET /v1/human/deal`** lists the surfaces attending, with how many
-questions each is dealt, and every waiting question, oldest first, with what
-it needs and the surface it is dealt to. `?surface=` lists one surface's.
+**`GET /v1/human/fit`** lists the surfaces attending, with how many
+questions fit each, and every waiting question, oldest first, with what it
+needs and the surfaces it fits. `?surface=` lists the questions that fit one
+surface.
 
 ```json
 {
   "surfaces": [
-    {"name": "terminal", "device": "workstation", "shows": ["options", "text"], "dealt": 1, "seen_seconds_ago": 2.0},
-    {"name": "window:workstation", "device": "workstation", "shows": ["code-graph", "options", "text"], "dealt": 1, "seen_seconds_ago": 0.4}
+    {"name": "terminal", "device": "workstation", "shows": ["options", "text"], "fits": 1, "seen_seconds_ago": 2.0},
+    {"name": "window:workstation", "device": "workstation", "shows": ["code-graph", "options", "text"], "fits": 2, "seen_seconds_ago": 0.4}
   ],
   "questions": [
-    {"id": "review-001", "needs": ["text"], "surface": "terminal"},
-    {"id": "change-014", "needs": ["code-graph", "text"], "surface": "window:workstation"},
-    {"id": "spoken-002", "needs": ["voice"], "surface": null}
+    {"id": "review-001", "needs": ["text"], "surfaces": ["terminal", "window:workstation"]},
+    {"id": "change-014", "needs": ["code-graph", "text"], "surfaces": ["window:workstation"]},
+    {"id": "spoken-002", "needs": ["voice"], "surfaces": []}
   ],
   "waiting": 3,
-  "undealt": 1,
+  "unshown": 1,
   "lease_seconds": 30.0
 }
 ```
 
-How a question is dealt:
+A question fits a surface that shows everything it needs. One that fits no
+attending surface has an empty list and is counted in `unshown`.
 
-- to a surface that shows everything it needs, and to none when no attending
-  surface does;
-- to the surface with the fewest questions among those, the questions fewest
-  surfaces can show being dealt first;
-- between surfaces with as few, to the one that shows less;
-- and it stays there while that surface attends and still shows what it
-  needs, so a person reading it does not see it leave.
+Fitting gives a question to no surface and locks nothing. A question is
+answered through `POST /v1/human/responses` from any surface, and the queue
+takes the first answer. Attending and reading the fit answer nothing.
 
-The deal says where a question is shown first and locks nothing. A question
-is answered through `POST /v1/human/responses` from any surface, and the
-queue takes the first answer. Attending and reading the deal answer nothing.
-
-The server keeps who attends and what was dealt in memory. A restart
-forgets both and deals again. A surface is not told that its deal changed;
-it asks. The server does not know that a person is at a surface, or that a
+The server keeps who attends in memory, and a restart forgets them until
+they say so again. A surface is not told that a question now fits it; it
+asks. The server does not know that a person is at a surface, or that a
 surface shows what it says.
 
 `qmcp_mcp.py` offers both to a session over the Model Context Protocol:
-`attend_human_queue` and `human_queue_deal`. Neither answers a question.
+`attend_human_queue` and `human_queue_fit`. Neither answers a question.
 
 ## Status Lifecycle
 

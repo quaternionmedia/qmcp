@@ -522,12 +522,12 @@ def test_the_mcp_server_can_list_the_human_queue_and_has_no_tool_that_answers_it
 
 
 # ---------------------------------------------------------------------------
-# The queue's deal
+# The queue's surfaces
 # ---------------------------------------------------------------------------
 
 
-class TestTheQueuesDeal:
-    """Attending and reading the deal each make one request and answer no question.
+class TestTheQueuesSurfaces:
+    """Attending and reading the fit each make one request and answer no question.
 
     Mutations each test was seen to fail under are named in its docstring.
     """
@@ -559,15 +559,15 @@ class TestTheQueuesDeal:
             found = mcp_mod.attend_human_queue("Not A Name", server_url="http://harness")
         assert found == {"error": "a surface's name is lower-case letters"}
 
-    def test_the_deal_is_read_whole_or_for_one_surface(self):
-        """Mutation: ask for the whole deal whatever surface was named."""
+    def test_the_fit_is_read_whole_or_for_one_surface(self):
+        """Mutation: ask for the whole fit whatever surface was named."""
         reply = MagicMock(status_code=200)
         reply.json.return_value = {"questions": [], "surfaces": []}
         with patch.object(mcp_mod.httpx, "get", return_value=reply) as get:
-            assert mcp_mod.human_queue_deal(server_url="http://harness") == {"questions": [], "surfaces": []}
-            mcp_mod.human_queue_deal("session", server_url="http://harness")
+            assert mcp_mod.human_queue_fit(server_url="http://harness") == {"questions": [], "surfaces": []}
+            mcp_mod.human_queue_fit("session", server_url="http://harness")
         assert [call.kwargs["params"] for call in get.call_args_list] == [{}, {"surface": "session"}]
-        assert get.call_args_list[0].args == ("http://harness/v1/human/deal",)
+        assert get.call_args_list[0].args == ("http://harness/v1/human/fit",)
 
     def test_a_server_that_is_not_answering_is_an_error_from_either_tool(self):
         """Mutation: let the connection error through -- a session's tool call fails."""
@@ -576,7 +576,7 @@ class TestTheQueuesDeal:
                 patch.object(mcp_mod.httpx, "get", side_effect=down):
             assert mcp_mod.attend_human_queue("session", server_url="http://harness") == {
                 "error": "Cannot connect to http://harness"}
-            assert mcp_mod.human_queue_deal(server_url="http://harness") == {
+            assert mcp_mod.human_queue_fit(server_url="http://harness") == {
                 "error": "Cannot connect to http://harness"}
 
     def test_neither_tool_can_answer_a_question(self):
@@ -587,5 +587,5 @@ class TestTheQueuesDeal:
                 patch.object(mcp_mod.httpx, "get", return_value=reply), \
                 patch.object(mcp_mod.httpx, "post") as post:
             mcp_mod.attend_human_queue("session", server_url="http://harness")
-            mcp_mod.human_queue_deal(server_url="http://harness")
+            mcp_mod.human_queue_fit(server_url="http://harness")
         post.assert_not_called()

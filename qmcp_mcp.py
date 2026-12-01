@@ -519,26 +519,26 @@ def attend_human_queue(
 
 
 @mcp.tool()
-def human_queue_deal(
+def human_queue_fit(
     surface: str | None = None,
     server_url: str = DEFAULT_SERVER_URL,
 ) -> dict[str, Any]:
-    """Which surface each waiting question is dealt to, oldest first.
+    """Which attending surfaces can show each waiting question, oldest first.
 
-    The server deals each waiting question to one attending surface that
-    shows what the question needs, and spreads them evenly. This reads the
-    deal and answers no question: a person answers, at a surface.
+    A question fits a surface that shows everything the question needs, and
+    every surface it fits lists it. This reads; it gives a question to no
+    surface and answers none: a person answers, at a surface.
 
     Args:
-        surface: Only the questions dealt to this surface, when given.
+        surface: Only the questions that fit this surface, when given.
         server_url: Base URL of the qmcp server.
 
     Returns:
-        The attending surfaces with how many each is dealt, and the questions
-        with what each needs and its surface, or an error.
+        The attending surfaces with how many questions fit each, and the
+        questions with what each needs and the surfaces it fits, or an error.
     """
     try:
-        r = httpx.get(f"{server_url}/v1/human/deal",
+        r = httpx.get(f"{server_url}/v1/human/fit",
                       params={"surface": surface} if surface else {}, timeout=10.0)
         r.raise_for_status()
         return r.json()
