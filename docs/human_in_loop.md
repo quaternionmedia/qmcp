@@ -278,6 +278,23 @@ instruction for it. The budget still counts runs and still defaults to zero.
 One answer is the consent to one act: acting on the row again asks, as any act
 does.
 
+**One command acts on them in turn.** A person starts it at the machine the
+work runs on:
+
+```bash
+uv run qmcp instructions work --runtime NAME              # lists what waits, and stops
+uv run qmcp instructions work --runtime NAME --budget 3   # makes up to three runs
+```
+
+It takes the rows answers have recorded, oldest first and one at a time, and
+acts on each as `qmcp instructions act` does. `--budget` is the runs it may
+make in all and defaults to zero, which lists what waits. Without `--once` it
+goes on looking, every `--every` seconds, until the budget is spent. A row it
+could not run, for want of a clone or of a consent the queue still holds, is
+left as it was and not tried again by the same command. It runs in the clone
+the record remembers for the project or, failing that, the one named for the
+project under `--clones`.
+
 **The answered request shows what came of it.** `GET /v1/human/requests/{id}`
 carries the instruction beside the answer:
 
