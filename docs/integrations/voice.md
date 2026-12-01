@@ -424,7 +424,8 @@ history is carried, and it expires after `CONSENT_SECONDS` in
 An instruction an answer on the human queue recorded is the exception: that
 answer is its consent, so the act asks nobody again and reads the answer back
 from the queue before it runs. `docs/human_in_loop.md`, *An answer that names
-work*, describes it.
+work*, describes it, and `qmcp instructions work`, which acts on those rows in
+turn within one budget.
 
 **Continuity comes from qmcp, not the model.** The runtime is handed a brief:
 the instruction, the project, the clone, and the project's earlier

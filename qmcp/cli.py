@@ -2399,6 +2399,79 @@ def instructions_act(instruction_id: str, runtime_name: str | None, budget: int,
         raise SystemExit(1)
 
 
+@instructions.command("work")
+@click.option("--runtime", "runtime_name", default=None, envvar="QMCP_AGENT_RUNTIME",
+              help="which agent carries each one out, by the name its adapter declares;"
+                   " required, or set QMCP_AGENT_RUNTIME. There is no default.")
+@click.option("--budget", default=0, type=int, show_default=True,
+              help="runs this command may make in all; 0 lists what waits and stops")
+@click.option("--clones", type=click.Path(path_type=Path, file_okay=False), default=None,
+              help="a directory holding a clone named for each project, for a project whose"
+                   " clone qmcp's record does not remember (default: beside this checkout)")
+@click.option("--every", default=5.0, type=float, show_default=True,
+              help="seconds between looks at the inbox")
+@click.option("--once", is_flag=True, help="act on what waits now, and stop")
+@click.option("--base-url", default=None,
+              help="qmcp server URL (default: this machine's configured host:port)")
+def instructions_work(runtime_name: str | None, budget: int, clones: Path | None,
+                      every: float, once: bool, base_url: str | None) -> None:
+    """Act on the instructions answers on the human queue have named, oldest first.
+
+    An answer that names work records an instruction and is the consent to
+    it, so nothing is asked again: each act reads its answer back from the
+    queue and runs only when the queue still holds it. One runs at a time, in
+    the clone qmcp's record remembers for the project or, failing that, the
+    one named for it under --clones.
+
+    --budget is the number of runs this command may make in all, and 0 is the
+    default: it lists what waits and stops. Without --once it goes on looking
+    until the budget is spent. --runtime has no default.
+    """
+    from qmcp.client import MCPClient
+    from qmcp.instructions import act as act_module
+    from qmcp.instructions.converse import sibling_clones
+    from qmcp.instructions.work import waiting, work
+    from qmcp.integrations.agents import runtime_named, runtime_names
+    from qmcp.spend import Budget
+
+    if not runtime_name:
+        raise click.UsageError(
+            "--runtime is required and has no default: a default that ran an agent would"
+            " be a paid call nobody chose. Pass one of "
+            f"{', '.join(runtime_names())}, or set QMCP_AGENT_RUNTIME.")
+    try:
+        runtime = runtime_named(runtime_name)
+    except KeyError as exc:
+        raise click.UsageError(str(exc.args[0]))
+
+    rows = act_module.configured_rows()
+    if budget == 0:
+        found = waiting(rows)
+        for instruction_id, project in found:
+            click.echo(f"  {instruction_id}  {project or 'unresolved'}")
+        click.echo(f"  {len(found)} instruction(s) wait on an answer already given."
+                   " Nothing ran: re-issue with --budget N to make up to N runs.")
+        return
+
+    def said(done) -> None:
+        click.echo(f"  {done.instruction_id}  {done.status}  stages: {' > '.join(done.stages)}")
+        if done.why:
+            click.echo(f"      {done.why}")
+        if done.outcome is not None:
+            click.echo("      " + (done.outcome.text.strip().splitlines() or [""])[0][:200])
+
+    client = MCPClient(base_url=base_url) if base_url else MCPClient()
+    spent = Budget(authorised=budget)
+    try:
+        acted = work(runtime, spent, client=client, rows=rows, clones=clones or sibling_clones(),
+                     once=once, every=every, report=said)
+    except KeyboardInterrupt:
+        click.echo("  stopped; what waits stays recorded")
+        raise SystemExit(130)
+    click.echo(f"  {sum(1 for done in acted if done.ran)} ran of {len(acted)} taken;"
+               f" {spent.made} of {budget} run(s) made.")
+
+
 def _instruction_row(instruction_id: str) -> dict:
     """One inbox row as the server would serve it, read from the database the
     act wrote, or an empty mapping when there is none."""
