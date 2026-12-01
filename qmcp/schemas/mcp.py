@@ -134,6 +134,10 @@ class HumanResponseResult(BaseModel):
     response: str
     responded_by: str | None
     created_at: datetime
+    instruction_id: str | None = Field(
+        default=None,
+        description="The instruction this answer recorded, when the request named one for it",
+    )
 
 
 class HumanRequestListResponse(BaseModel):

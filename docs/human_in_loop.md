@@ -244,6 +244,65 @@ surface shows what it says.
 `qmcp_mcp.py` offers both to a session over the Model Context Protocol:
 `attend_human_queue` and `human_queue_fit`. Neither answers a question.
 
+## An answer that names work
+
+A question may say what each of its options starts. Its context carries, under
+`instructions`, the option and the instruction it stands for: the `text`, and
+the `project` where the asker knows it.
+
+```json
+{
+  "id": "change-014",
+  "request_type": "approval",
+  "prompt": "What is done with change 14?",
+  "options": ["merge", "review", "later"],
+  "context": {
+    "instructions": {
+      "merge": {"text": "Merge change 14 where the rules allow.", "project": "qmcp"},
+      "review": {"text": "Review change 14 and say what stands in the way.", "project": "qmcp"}
+    }
+  }
+}
+```
+
+**Answering with such an option records its instruction.** The answer returns
+the row's id as `instruction_id`, and the row says which request was answered,
+with what, and by whom. Recording runs nothing. An option the question names
+no instruction for records nothing, and neither does an answer that names
+nobody: a consent names a person.
+
+**The answer is the consent to act on it.** `qmcp instructions act <id>` asks
+nobody again for such a row. It reads the answer back from the queue, and runs
+only when the queue holds that answer to a request that names this
+instruction for it. The budget still counts runs and still defaults to zero.
+One answer is the consent to one act: acting on the row again asks, as any act
+does.
+
+**The answered request shows what came of it.** `GET /v1/human/requests/{id}`
+carries the instruction beside the answer:
+
+```json
+{
+  "request": {"id": "change-014", "status": "responded"},
+  "response": {"response": "review", "responded_by": "alice@example.com"},
+  "instruction": {
+    "id": "(the row's id)",
+    "status": "done",
+    "ended": true,
+    "said": "Nothing stands in the way.",
+    "project": "qmcp"
+  }
+}
+```
+
+`ended` is true once the row is `done`, `failed`, `refused` or `unanswered`,
+and `said` is the first line of what the runtime reported. `instruction` is
+null for a request whose answer recorded none.
+
+The server does not tell that the person who answered read the instruction an
+option stands for; a window shows it or does not. It chooses no runtime and no
+clone, which are the acting machine's, and it starts nothing.
+
 ## Status Lifecycle
 
 ```

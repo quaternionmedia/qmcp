@@ -110,12 +110,14 @@ class HumanResponse(SQLModel, table=True):
 
 class InstructionSource(str, Enum):
     """How an instruction arrived: spoken, typed at a terminal, sent by a page,
-    or started as a turn by a client of the Agent Host Protocol."""
+    started as a turn by a client of the Agent Host Protocol, or named by an
+    answer on the human queue."""
 
     VOICE = "voice"
     TYPED = "typed"
     PAGE = "page"
     PROTOCOL = "protocol"
+    QUEUE = "queue"
 
 
 class InstructionStatus(str, Enum):

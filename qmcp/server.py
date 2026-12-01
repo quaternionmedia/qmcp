@@ -25,7 +25,7 @@ from qmcp import __version__, instance
 from qmcp.config import get_settings
 from qmcp.db import HumanRequest, HumanResponse, ToolInvocation, get_session, init_db
 from qmcp.db.engine import close_db
-from qmcp.db.models import HumanRequestStatus, InvocationStatus
+from qmcp.db.models import HumanRequestStatus, Instruction, InvocationStatus
 from qmcp.log import configure_logging, get_logger
 from qmcp.metrics import metrics, record_hitl_request, record_tool_invocation
 from qmcp.middleware import RequestTracingMiddleware
@@ -33,6 +33,7 @@ from qmcp.orchestration_service import register as register_orchestration
 from qmcp.threads.cache import DEFAULT_ROOT as THREAD_CACHE
 from qmcp.threads.service import register as register_threads
 from qmcp.integrations.voice.service import register as register_voice
+from qmcp.instructions import answered, roster_names
 from qmcp.instructions.service import register as register_instructions
 from qmcp.integrations.agents.host import register as register_agent_host
 from qmcp.surfaces import register as register_surfaces
@@ -488,7 +489,9 @@ def create_app() -> FastAPI:
     async def get_human_request(request_id: str) -> dict:
         """Get a human request by ID, including any response.
 
-        Use this endpoint to poll for a response.
+        Use this endpoint to poll for a response. `instruction` is the
+        instruction whose consent this request's answer is, with where it is
+        and the first line of what it came to, or null.
         """
         async with get_session() as session:
             # Get the request
@@ -520,14 +523,26 @@ def create_app() -> FastAPI:
             )
             response = response_result.scalar_one_or_none()
 
+            started = (await session.execute(
+                select(Instruction)
+                .where(Instruction.consent_request_id == request_id)
+                .order_by(Instruction.created_at.desc())
+            )).scalars().first()
+
             return {
                 "request": request,
                 "response": response,
+                "instruction": answered.said(started) if started is not None else None,
             }
 
     @app.post("/v1/human/responses", response_model=HumanResponseResult, status_code=201)
     async def submit_human_response(response: HumanResponseCreate) -> HumanResponseResult:
-        """Submit a human response to a pending request."""
+        """Submit a human response to a pending request.
+
+        Where the request names an instruction for the option answered, and
+        the answer names who gave it, that instruction is recorded with this
+        answer as its consent and `instruction_id` says which. Nothing runs.
+        """
         async with get_session() as session:
             # Get the request
             result = await session.execute(
@@ -577,6 +592,12 @@ def create_app() -> FastAPI:
             )
             session.add(human_response)
 
+            # The instruction the option stands for, recorded and not run.
+            started = answered.record(request, response.response, response.responded_by,
+                                      roster_names(), now)
+            if started is not None:
+                session.add(started)
+
             # Update request status
             request.status = HumanRequestStatus.RESPONDED
 
@@ -589,6 +610,7 @@ def create_app() -> FastAPI:
                 response=human_response.response,
                 responded_by=human_response.responded_by,
                 created_at=human_response.created_at,
+                instruction_id=started.id if started is not None else None,
             )
 
     return app
