@@ -178,6 +178,78 @@ An answer that parses as neither yes nor no is re-asked rather than guessed
 at, and submits nothing if the retry budget is exhausted.
 `docs/integrations/voice.md` covers the setup, the bounds and the caveats.
 
+## Which surface a question is shown on
+
+A person may have several places open that show the queue: a window, a
+terminal front end, a page, a session that reads the queue through a tool,
+on one machine or several. Each is a surface. The server deals each waiting
+question to one of them, so a question is shown first where it can be read
+in full and no surface is handed all of them.
+
+**A question says what it needs shown**, in its context, as words:
+
+```json
+{"context": {"needs": ["text", "code-graph"]}}
+```
+
+A question that says nothing needs `text`. The words are the creator's and
+the surfaces' to agree on; the server compares them and gives none a meaning.
+
+**A surface says it attends**, with the device it is on and what it shows:
+
+```bash
+curl -X PUT http://localhost:3141/v1/human/surfaces/window:workstation \
+  -H "Content-Type: application/json" \
+  -d '{"device": "workstation", "shows": ["text", "options", "code-graph"]}'
+```
+
+It goes on attending while it says so again inside the lease the answer
+states, and `DELETE` on the same address says it has stopped. A name is
+lower-case letters, digits and `. _ : -`.
+
+**`GET /v1/human/deal`** lists the surfaces attending, with how many
+questions each is dealt, and every waiting question, oldest first, with what
+it needs and the surface it is dealt to. `?surface=` lists one surface's.
+
+```json
+{
+  "surfaces": [
+    {"name": "terminal", "device": "workstation", "shows": ["options", "text"], "dealt": 1, "seen_seconds_ago": 2.0},
+    {"name": "window:workstation", "device": "workstation", "shows": ["code-graph", "options", "text"], "dealt": 1, "seen_seconds_ago": 0.4}
+  ],
+  "questions": [
+    {"id": "review-001", "needs": ["text"], "surface": "terminal"},
+    {"id": "change-014", "needs": ["code-graph", "text"], "surface": "window:workstation"},
+    {"id": "spoken-002", "needs": ["voice"], "surface": null}
+  ],
+  "waiting": 3,
+  "undealt": 1,
+  "lease_seconds": 30.0
+}
+```
+
+How a question is dealt:
+
+- to a surface that shows everything it needs, and to none when no attending
+  surface does;
+- to the surface with the fewest questions among those, the questions fewest
+  surfaces can show being dealt first;
+- between surfaces with as few, to the one that shows less;
+- and it stays there while that surface attends and still shows what it
+  needs, so a person reading it does not see it leave.
+
+The deal says where a question is shown first and locks nothing. A question
+is answered through `POST /v1/human/responses` from any surface, and the
+queue takes the first answer. Attending and reading the deal answer nothing.
+
+The server keeps who attends and what was dealt in memory. A restart
+forgets both and deals again. A surface is not told that its deal changed;
+it asks. The server does not know that a person is at a surface, or that a
+surface shows what it says.
+
+`qmcp_mcp.py` offers both to a session over the Model Context Protocol:
+`attend_human_queue` and `human_queue_deal`. Neither answers a question.
+
 ## Status Lifecycle
 
 ```

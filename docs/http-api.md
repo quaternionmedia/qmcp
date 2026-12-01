@@ -28,6 +28,9 @@ server asks nobody who they are.
 | `/v1/human/requests` | GET | any | List questions, without expiring any |
 | `/v1/human/requests/{id}` | GET | any | One question with its answer. A pending question past its expiry is marked expired, and the transition is stored |
 | `/v1/human/responses` | POST | any | Answer a question |
+| `/v1/human/surfaces/{name}` | PUT | any | A surface says it attends the queue, on which device, showing what |
+| `/v1/human/surfaces/{name}` | DELETE | any | A surface says it has stopped attending |
+| `/v1/human/deal` | GET | any | Each waiting question with the surface it is dealt to, and the surfaces attending |
 | `/v1/human/requests/{id}/voice` | POST | loopback | Ask a question aloud and take the spoken answer |
 | `/v1/human/voice` | GET | loopback | Whether a spoken run is going, and its last lines |
 

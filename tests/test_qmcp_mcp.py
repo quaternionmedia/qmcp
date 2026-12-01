@@ -519,3 +519,73 @@ def test_the_mcp_server_can_list_the_human_queue_and_has_no_tool_that_answers_it
     answering = {name for name in names
                  if "respon" in name or "answer" in name or "approv" in name}
     assert answering == set()
+
+
+# ---------------------------------------------------------------------------
+# The queue's deal
+# ---------------------------------------------------------------------------
+
+
+class TestTheQueuesDeal:
+    """Attending and reading the deal each make one request and answer no question.
+
+    Mutations each test was seen to fail under are named in its docstring.
+    """
+
+    def test_attending_puts_the_surface_with_what_it_shows(self):
+        """Mutations: post in place of put; leave the device out of what is sent."""
+        reply = MagicMock(status_code=200)
+        reply.json.return_value = {"name": "session", "lease_seconds": 30.0}
+        with patch.object(mcp_mod.httpx, "put", return_value=reply) as put:
+            found = mcp_mod.attend_human_queue("session", ["text", "options"], device="laptop",
+                                               server_url="http://harness")
+        assert found == {"name": "session", "lease_seconds": 30.0}
+        put.assert_called_once_with("http://harness/v1/human/surfaces/session",
+                                    json={"shows": ["text", "options"], "device": "laptop"}, timeout=10.0)
+
+    def test_a_surface_that_says_nothing_of_what_it_shows_shows_text(self):
+        """Mutation: send an empty list -- the server refuses a surface that could show text."""
+        reply = MagicMock(status_code=200)
+        reply.json.return_value = {}
+        with patch.object(mcp_mod.httpx, "put", return_value=reply) as put:
+            mcp_mod.attend_human_queue("session", server_url="http://harness")
+        assert put.call_args.kwargs["json"] == {"shows": ["text"], "device": ""}
+
+    def test_a_refused_name_is_the_servers_words_and_not_a_traceback(self):
+        """Mutation: raise on a refusal -- the tool's caller is handed an exception."""
+        reply = MagicMock(status_code=422)
+        reply.json.return_value = {"detail": "a surface's name is lower-case letters"}
+        with patch.object(mcp_mod.httpx, "put", return_value=reply):
+            found = mcp_mod.attend_human_queue("Not A Name", server_url="http://harness")
+        assert found == {"error": "a surface's name is lower-case letters"}
+
+    def test_the_deal_is_read_whole_or_for_one_surface(self):
+        """Mutation: ask for the whole deal whatever surface was named."""
+        reply = MagicMock(status_code=200)
+        reply.json.return_value = {"questions": [], "surfaces": []}
+        with patch.object(mcp_mod.httpx, "get", return_value=reply) as get:
+            assert mcp_mod.human_queue_deal(server_url="http://harness") == {"questions": [], "surfaces": []}
+            mcp_mod.human_queue_deal("session", server_url="http://harness")
+        assert [call.kwargs["params"] for call in get.call_args_list] == [{}, {"surface": "session"}]
+        assert get.call_args_list[0].args == ("http://harness/v1/human/deal",)
+
+    def test_a_server_that_is_not_answering_is_an_error_from_either_tool(self):
+        """Mutation: let the connection error through -- a session's tool call fails."""
+        down = mcp_mod.httpx.ConnectError("refused")
+        with patch.object(mcp_mod.httpx, "put", side_effect=down), \
+                patch.object(mcp_mod.httpx, "get", side_effect=down):
+            assert mcp_mod.attend_human_queue("session", server_url="http://harness") == {
+                "error": "Cannot connect to http://harness"}
+            assert mcp_mod.human_queue_deal(server_url="http://harness") == {
+                "error": "Cannot connect to http://harness"}
+
+    def test_neither_tool_can_answer_a_question(self):
+        """Mutation: post a response from either tool -- a session answers for a person."""
+        reply = MagicMock(status_code=200)
+        reply.json.return_value = {}
+        with patch.object(mcp_mod.httpx, "put", return_value=reply), \
+                patch.object(mcp_mod.httpx, "get", return_value=reply), \
+                patch.object(mcp_mod.httpx, "post") as post:
+            mcp_mod.attend_human_queue("session", server_url="http://harness")
+            mcp_mod.human_queue_deal(server_url="http://harness")
+        post.assert_not_called()

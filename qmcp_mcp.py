@@ -483,6 +483,71 @@ def list_human_requests(
         return [{"error": str(exc)}]
 
 
+@mcp.tool()
+def attend_human_queue(
+    surface: str,
+    shows: list[str] | None = None,
+    device: str = "",
+    server_url: str = DEFAULT_SERVER_URL,
+) -> dict[str, Any]:
+    """Say that a surface attends the queue, on which device, showing what.
+
+    A surface is a place a person reads and answers the queue. It goes on
+    attending while this is called again before the lease the answer states
+    runs out. This answers no question.
+
+    Args:
+        surface: The surface's name: lower-case letters, digits and . _ : -
+        shows: What it shows a person, as words such as "text"; "text" when omitted.
+        device: The device it is on, as that device is called.
+        server_url: Base URL of the qmcp server.
+
+    Returns:
+        The surface as the server holds it, with the lease in seconds, or an error.
+    """
+    try:
+        r = httpx.put(f"{server_url}/v1/human/surfaces/{surface}",
+                      json={"shows": shows or ["text"], "device": device}, timeout=10.0)
+        if r.status_code == 422:
+            return {"error": str(r.json().get("detail"))}
+        r.raise_for_status()
+        return r.json()
+    except httpx.ConnectError:
+        return {"error": f"Cannot connect to {server_url}"}
+    except Exception as exc:
+        return {"error": str(exc)}
+
+
+@mcp.tool()
+def human_queue_deal(
+    surface: str | None = None,
+    server_url: str = DEFAULT_SERVER_URL,
+) -> dict[str, Any]:
+    """Which surface each waiting question is dealt to, oldest first.
+
+    The server deals each waiting question to one attending surface that
+    shows what the question needs, and spreads them evenly. This reads the
+    deal and answers no question: a person answers, at a surface.
+
+    Args:
+        surface: Only the questions dealt to this surface, when given.
+        server_url: Base URL of the qmcp server.
+
+    Returns:
+        The attending surfaces with how many each is dealt, and the questions
+        with what each needs and its surface, or an error.
+    """
+    try:
+        r = httpx.get(f"{server_url}/v1/human/deal",
+                      params={"surface": surface} if surface else {}, timeout=10.0)
+        r.raise_for_status()
+        return r.json()
+    except httpx.ConnectError:
+        return {"error": f"Cannot connect to {server_url}"}
+    except Exception as exc:
+        return {"error": str(exc)}
+
+
 # ---------------------------------------------------------------------------
 # Dev tools
 # ---------------------------------------------------------------------------
