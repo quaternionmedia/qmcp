@@ -483,6 +483,71 @@ def list_human_requests(
         return [{"error": str(exc)}]
 
 
+@mcp.tool()
+def attend_human_queue(
+    surface: str,
+    shows: list[str] | None = None,
+    device: str = "",
+    server_url: str = DEFAULT_SERVER_URL,
+) -> dict[str, Any]:
+    """Say that a surface attends the queue, on which device, showing what.
+
+    A surface is a place a person reads and answers the queue. It goes on
+    attending while this is called again before the lease the answer states
+    runs out. This answers no question.
+
+    Args:
+        surface: The surface's name: lower-case letters, digits and . _ : -
+        shows: What it shows a person, as words such as "text"; "text" when omitted.
+        device: The device it is on, as that device is called.
+        server_url: Base URL of the qmcp server.
+
+    Returns:
+        The surface as the server holds it, with the lease in seconds, or an error.
+    """
+    try:
+        r = httpx.put(f"{server_url}/v1/human/surfaces/{surface}",
+                      json={"shows": shows or ["text"], "device": device}, timeout=10.0)
+        if r.status_code == 422:
+            return {"error": str(r.json().get("detail"))}
+        r.raise_for_status()
+        return r.json()
+    except httpx.ConnectError:
+        return {"error": f"Cannot connect to {server_url}"}
+    except Exception as exc:
+        return {"error": str(exc)}
+
+
+@mcp.tool()
+def human_queue_fit(
+    surface: str | None = None,
+    server_url: str = DEFAULT_SERVER_URL,
+) -> dict[str, Any]:
+    """Which attending surfaces can show each waiting question, oldest first.
+
+    A question fits a surface that shows everything the question needs, and
+    every surface it fits lists it. This reads; it gives a question to no
+    surface and answers none: a person answers, at a surface.
+
+    Args:
+        surface: Only the questions that fit this surface, when given.
+        server_url: Base URL of the qmcp server.
+
+    Returns:
+        The attending surfaces with how many questions fit each, and the
+        questions with what each needs and the surfaces it fits, or an error.
+    """
+    try:
+        r = httpx.get(f"{server_url}/v1/human/fit",
+                      params={"surface": surface} if surface else {}, timeout=10.0)
+        r.raise_for_status()
+        return r.json()
+    except httpx.ConnectError:
+        return {"error": f"Cannot connect to {server_url}"}
+    except Exception as exc:
+        return {"error": str(exc)}
+
+
 # ---------------------------------------------------------------------------
 # Dev tools
 # ---------------------------------------------------------------------------

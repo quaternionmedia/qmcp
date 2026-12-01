@@ -35,6 +35,7 @@ from qmcp.threads.service import register as register_threads
 from qmcp.integrations.voice.service import register as register_voice
 from qmcp.instructions.service import register as register_instructions
 from qmcp.integrations.agents.host import register as register_agent_host
+from qmcp.surfaces import register as register_surfaces
 from qmcp.topology_designs import register as register_topology_designs
 from qmcp.topology_service import register as register_topology
 from qmcp.topology_service import register_readings as register_topology_readings
@@ -181,6 +182,10 @@ def create_app() -> FastAPI:
     # of their own, so they sit behind the loopback guard.
     register_topology(app)
     register_orchestration(app)
+    # Which attending surfaces can show each waiting question. It starts
+    # nothing and answers nothing, so a surface on another machine attends
+    # wherever the queue itself is reached.
+    app.state.attending = register_surfaces(app)
 
     if is_loopback(settings.host):
         register_topology_designs(app)

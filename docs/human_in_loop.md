@@ -178,6 +178,72 @@ An answer that parses as neither yes nor no is re-asked rather than guessed
 at, and submits nothing if the retry budget is exhausted.
 `docs/integrations/voice.md` covers the setup, the bounds and the caveats.
 
+## Which surfaces a question is shown on
+
+A person may have several places open that show the queue: a window, a
+terminal front end, a page, a session that reads the queue through a tool,
+on one machine or several. Each is a surface. A question is listed on every
+attending surface that can show it, so one that needs only text is on each
+screen and one that needs more is only where that can be shown.
+
+**A question says what it needs shown**, in its context, as words:
+
+```json
+{"context": {"needs": ["text", "code-graph"]}}
+```
+
+A question that says nothing needs `text`. The words are the creator's and
+the surfaces' to agree on; the server compares them and gives none a meaning.
+
+**A surface says it attends**, with the device it is on and what it shows:
+
+```bash
+curl -X PUT http://localhost:3141/v1/human/surfaces/window:workstation \
+  -H "Content-Type: application/json" \
+  -d '{"device": "workstation", "shows": ["text", "options", "code-graph"]}'
+```
+
+It goes on attending while it says so again inside the lease the answer
+states, and `DELETE` on the same address says it has stopped. A name is
+lower-case letters, digits and `. _ : -`.
+
+**`GET /v1/human/fit`** lists the surfaces attending, with how many
+questions fit each, and every waiting question, oldest first, with what it
+needs and the surfaces it fits. `?surface=` lists the questions that fit one
+surface.
+
+```json
+{
+  "surfaces": [
+    {"name": "terminal", "device": "workstation", "shows": ["options", "text"], "fits": 1, "seen_seconds_ago": 2.0},
+    {"name": "window:workstation", "device": "workstation", "shows": ["code-graph", "options", "text"], "fits": 2, "seen_seconds_ago": 0.4}
+  ],
+  "questions": [
+    {"id": "review-001", "needs": ["text"], "surfaces": ["terminal", "window:workstation"]},
+    {"id": "change-014", "needs": ["code-graph", "text"], "surfaces": ["window:workstation"]},
+    {"id": "spoken-002", "needs": ["voice"], "surfaces": []}
+  ],
+  "waiting": 3,
+  "unshown": 1,
+  "lease_seconds": 30.0
+}
+```
+
+A question fits a surface that shows everything it needs. One that fits no
+attending surface has an empty list and is counted in `unshown`.
+
+Fitting gives a question to no surface and locks nothing. A question is
+answered through `POST /v1/human/responses` from any surface, and the queue
+takes the first answer. Attending and reading the fit answer nothing.
+
+The server keeps who attends in memory, and a restart forgets them until
+they say so again. A surface is not told that a question now fits it; it
+asks. The server does not know that a person is at a surface, or that a
+surface shows what it says.
+
+`qmcp_mcp.py` offers both to a session over the Model Context Protocol:
+`attend_human_queue` and `human_queue_fit`. Neither answers a question.
+
 ## Status Lifecycle
 
 ```
