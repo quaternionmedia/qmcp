@@ -69,6 +69,7 @@ as one.
 | an agent runtime | `qmcp.integrations.agents.scripted` | the runtime contract; spends nothing |
 | alfred | `tests/alfred_stub.py`, behind `httpx.MockTransport`, or on a socket | `tests/alfred_health.json`, `alfred_captions.json` and `alfred_refusals.json`, copied from alfred |
 | apothecary | a stand-in in `tests/test_apothecary_tools.py`, behind `httpx.MockTransport` | `tests/apothecary_answers.json`, an apothecary's own answers |
+| a family's hub | `tests/family_hubs.py`: hearth's coordinator and members on loopback sockets, as a hub that hosts its members, one with a push and a pull member beside it, and one fired on a beat | `hearth.conformance.check_hub`, at the hearth commit `pyproject.toml` pins (`tests/test_family_hubs.py`) |
 | the local model service | `httpx.MockTransport` answering `/api/chat` (`tests/test_agents_local.py`), or the model itself with `-m local_model` | the shape the Ollama adapter reads |
 
 A stand-in written for `httpx.MockTransport` reaches only the client it is

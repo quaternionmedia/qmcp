@@ -30,6 +30,9 @@ dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.6",
+    # hearth's family contract and coordinator, which tests/family_hubs.py
+    # stands a family up from. Nothing the server runs imports it.
+    "qm-hearth",
 ]
 flows = [
     "metaflow>=2.19.41",
@@ -74,6 +77,8 @@ all-providers = [
 
 [tool.uv.sources]
 vox = { path = "vendor/vox", editable = true }
+# hearth has no tag; its first moves this to a version.
+qm-hearth = { git = "https://github.com/quaternionmedia/hearth.git", rev = "2f00292ad5364e90794e29e184c17fb037f9d338" }
 
 [tool.uv]
 package = true
