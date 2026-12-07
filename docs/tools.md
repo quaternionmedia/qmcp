@@ -279,7 +279,11 @@ hub over the routes `family/1` gives every hub;
 [integrations/family.md](integrations/family.md) is their reference.
 
 Each call is a GET to a hub named in `QMCP_FAMILY_HUBS`, made inline with a
-short timeout. No tool writes.
+short timeout.
+
+`family_fire` fires a cue at a hub. Its first call asks a person on the human
+queue and returns; a later call fires what that request holds, once the queue
+holds `approve` for it. No call waits for the person.
 
 ---
 

@@ -2,9 +2,9 @@
 
 qmcp reads a family's hub. A family is a set of programs that take cues from
 one hub, and `family/1` is the contract every hub and member answers; hearth
-holds it. The tools read what a hub says it is, its members and what became of
-each recent delivery, and one member. Every tool reads; none fires a cue or
-hands a member an action.
+holds it. Three tools read: what a hub says it is, its members and what became
+of each recent delivery, and one member. One writes: `family_fire` fires a cue
+at a hub, and only once a person approves it on qmcp's human queue.
 
 The tools use the routes the contract gives every hub and import no hearth
 code. Every call is a tool invocation, so qmcp records it.
@@ -15,6 +15,7 @@ code. Every call is a tool invocation, so qmcp records it.
 |---|---|
 | `QMCP_FAMILY_HUBS` | A JSON object of name to address, one entry per hub, such as `{"workshop": "http://127.0.0.1:8000", "stage": "http://127.0.0.1:8200"}`. The name is the operator's choice and is what a tool's `hub` input takes. Unset, every tool says no hub is configured |
 | `QMCP_FAMILY_TIMEOUT` | Seconds a hub or a member has to answer one request; the default is in `qmcp/config.py`. A connection must open within `CONNECT_TIMEOUT` (`qmcp.tools.family`) |
+| `QMCP_FAMILY_FIRE_CONSENT_SECONDS` | Seconds a person has to answer the consent `family_fire` asks; the default is in `qmcp/config.py`. After it the request is expired and nothing fires on it |
 
 qmcp reads them as it reads every setting: once per server process, from the
 environment or a `.env` file in the directory the server starts in.
@@ -49,6 +50,29 @@ asks that route, so a tool call never stands as a delivery. `last_delivery`
 says whether the member has taken its last action, in `done`; the action
 itself is not returned.
 
+## Firing
+
+`family_fire` is two calls with a person between them.
+
+| Call | Input | Output |
+|---|---|---|
+| The ask | `hub`; `cue`, what fires: its `number`, `name` and `fired_at`; `family`, each member's name and the action it is handed | `status: asked`, the `request_id`, the `prompt` the person reads and `expires_in_seconds`. Nothing reaches the hub |
+| The fire | `request_id` | `status`, with the `request_id` and the `hub`: `waiting` while nobody has answered, `held` with the `answer` when it is not `approve`, `expired` when nobody answered in time, and `fired` with `named`, the members the block named |
+
+The ask puts a request of type `approval` on the human queue, with the options
+`approve` and `hold` and the hub, the cue and the block in its context. It is
+answered like any other request on the queue ([human_in_loop.md](../human_in_loop.md)).
+
+The fire sends `POST /family/fire` to the hub, which a hub serves when its
+exemplar gives the route its own fire. What is sent is the cue and the block
+the request holds: a `cue` or `family` given with a `request_id` is not read.
+A consent fires once, and a second fire on it is an error. `fired` says the
+hub took the cue; how each delivery went is read with `family_deliveries`.
+
+A fire is refused, and nothing is sent, when the request is not one
+`family_fire` asked, or when the settings name another address for the hub
+than they did at the ask.
+
 ## Errors
 
 A tool that cannot answer raises, and the server records the message as the
@@ -64,6 +88,10 @@ invocation's error.
 | The hub refused the request | its status and its own `detail` |
 | The answer is not JSON, or not the shape `family/1` serves | what was answered instead; the address may name another server |
 | `name` is not a member of the hub | the name asked for, and the hub's members |
+| The hub serves no fire route | its 404 and its own `detail` |
+| The hub or its exemplar refuses the cue | its status and its own `detail` |
+| `request_id` names no consent `family_fire` asked | the id, and that it is not one |
+| The consent was fired on before | the id, and that a consent fires once |
 
 ## Testing
 
@@ -71,7 +99,9 @@ invocation's error.
 takes, served on loopback by `tests/family_hubs.py` from hearth's own
 coordinator, and against a stand-in behind `httpx.MockTransport` for a hub that
 refuses and a member that is down. `tests/test_family_hubs.py` holds those hubs
-to hearth's checker. A running hub is checked by hand:
+to hearth's checker. `tests/test_family_fire.py` asks, holds, approves and
+lets expire a fire through each door to a tool, and reads what each left in
+the hub's audit. A running hub is checked by hand:
 
 ```bash
 QMCP_FAMILY_HUBS='{"workshop": "http://127.0.0.1:8000"}' uv run python -c "from qmcp.tools.family import family_identity as f; print(f({}))"

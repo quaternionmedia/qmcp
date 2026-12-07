@@ -105,8 +105,11 @@ Reads a family's hub over the routes `family/1` gives every hub. Provides:
 - `family_member`: one member, with the last delivery that named it and, for a
   member the hub pushes to, its state
 
+- `family_fire`: a cue fired at a hub, once a person approves it on the human
+  queue
+
 Configured by `QMCP_FAMILY_HUBS`, which names each hub; imports nothing from
-hearth. Every tool reads.
+hearth. `family_fire` is the one tool that writes.
 
 **Status**: Tested against a hub in each shape one takes, built from hearth's
 coordinator; a running hub is checked by hand.
