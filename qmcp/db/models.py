@@ -47,8 +47,8 @@ class HumanRequestStatus(str, Enum):
 
 class InvocationDoor(str, Enum):
     """Which way a tool call came in, as its caller said: the HTTP route called
-    directly, qmcp's MCP server, the PydanticAI toolset, or an act a turn of
-    the Agent Host Protocol started.
+    directly, qmcp's MCP server, the PydanticAI toolset, an act a turn of the
+    Agent Host Protocol started, or an act any other instruction started.
 
     A caller that names no door is recorded as `http`. The door is the
     caller's word and is not verified, and it says nothing of who called or
@@ -59,6 +59,7 @@ class InvocationDoor(str, Enum):
     MCP = "mcp"
     TOOLSET = "toolset"
     PROTOCOL = "protocol"
+    ACT = "act"
 
 
 class ToolInvocation(SQLModel, table=True):
