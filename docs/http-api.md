@@ -12,7 +12,7 @@ server asks nobody who they are.
 |---|---|---|---|
 | `/health` | GET | any | Which server this is: port, start time, pid, session, a fingerprint of its database |
 | `/v1/tools` | GET | any | Every registered tool |
-| `/v1/tools/{name}` | POST | any | Invoke a tool, recording the invocation |
+| `/v1/tools/{name}` | POST | any | Invoke a tool, recording the invocation and the door it names ([tools.md](tools.md)) |
 | `/v1/invocations` | GET | any | Invocation history |
 | `/v1/invocations/{id}` | GET | any | One invocation |
 | `/metrics` | GET | any | Prometheus metrics |

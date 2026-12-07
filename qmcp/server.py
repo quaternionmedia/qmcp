@@ -25,7 +25,7 @@ from qmcp import __version__, instance
 from qmcp.config import get_settings
 from qmcp.db import HumanRequest, HumanResponse, ToolInvocation, get_session, init_db
 from qmcp.db.engine import close_db
-from qmcp.db.models import HumanRequestStatus, Instruction, InvocationStatus
+from qmcp.db.models import HumanRequestStatus, Instruction, InvocationDoor, InvocationStatus
 from qmcp.log import configure_logging, get_logger
 from qmcp.metrics import metrics, record_hitl_request, record_tool_invocation
 from qmcp.middleware import RequestTracingMiddleware
@@ -276,6 +276,7 @@ def create_app() -> FastAPI:
             tool_name=tool_name,
             input_params=request.input,
             correlation_id=request.correlation_id,
+            door=request.door or InvocationDoor.HTTP,
         )
 
         logger.info(

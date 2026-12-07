@@ -45,6 +45,22 @@ class HumanRequestStatus(str, Enum):
     CANCELLED = "cancelled"
 
 
+class InvocationDoor(str, Enum):
+    """Which way a tool call came in, as its caller said: the HTTP route called
+    directly, qmcp's MCP server, the PydanticAI toolset, or an act a turn of
+    the Agent Host Protocol started.
+
+    A caller that names no door is recorded as `http`. The door is the
+    caller's word and is not verified, and it says nothing of who called or
+    from where.
+    """
+
+    HTTP = "http"
+    MCP = "mcp"
+    TOOLSET = "toolset"
+    PROTOCOL = "protocol"
+
+
 class ToolInvocation(SQLModel, table=True):
     """Record of a tool invocation.
 
@@ -66,6 +82,10 @@ class ToolInvocation(SQLModel, table=True):
 
     # Optional correlation ID for tracing across systems
     correlation_id: str | None = Field(default=None, index=True)
+
+    # The door the call came through. A row the server wrote itself, as a
+    # self-check does, came through none.
+    door: InvocationDoor | None = Field(default=None, index=True)
 
 
 class HumanRequest(SQLModel, table=True):

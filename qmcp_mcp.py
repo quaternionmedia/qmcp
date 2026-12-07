@@ -403,7 +403,7 @@ def invoke_server_tool(
     Returns:
         Dict with result, error, and invocation_id.
     """
-    payload: dict[str, Any] = {"input": input_params}
+    payload: dict[str, Any] = {"input": input_params, "door": "mcp"}
     if correlation_id:
         payload["correlation_id"] = correlation_id
 
