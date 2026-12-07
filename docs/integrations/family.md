@@ -79,6 +79,29 @@ reached it: the consent is spent, the error says so, and firing again takes a
 new ask. `fired` says the
 hub took the cue; how each delivery went is read with `family_deliveries`.
 
+### A fire a script spells out
+
+An instruction acted on by the `scripted` runtime is a script: each
+`call <tool> <JSON object>` line is one call, and the person who approved the
+act read those lines in its consent. So a `family_fire` such an act makes is
+fired at once, on that approval, and asks no second consent. The result is
+`status: fired` with `named` and `approved_with`, the instruction and the
+consent its act stands on.
+
+The runtime names its instruction in the call, as `act` beside `door`
+([tools.md](../tools.md)). That id is the caller's word, so the tool takes
+from it only where to look. It fires when the server's own record shows an
+instruction that is being acted on, by the `scripted` runtime, on a consent,
+whose text holds a `family_fire` line for this hub with this cue and this
+block. Each such line covers one fire; a line the hub refused is free again,
+and one the hub did not answer is spent. Anything the record does not bear
+out asks a consent of its own: an act that has ended, a runtime that chooses
+its own calls, a cue or a block the script does not hold.
+
+What this cannot tell is who made the call. Whoever reaches the route and
+names a scripted act that is running can fire what its script spells out, in
+the script's place, and no more than that.
+
 A fire is refused, and nothing is sent, when the request is not one
 `family_fire` asked, or when the settings name another address for the hub
 than they did at the ask.

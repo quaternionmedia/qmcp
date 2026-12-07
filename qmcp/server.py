@@ -53,6 +53,7 @@ from qmcp.schemas.mcp import (
 )
 
 from qmcp.tools import published_registry
+from qmcp.tools.context import acting
 
 tool_registry = published_registry()
 
@@ -288,7 +289,8 @@ def create_app() -> FastAPI:
 
         start_time = time.perf_counter()
         try:
-            result = tool.invoke(request.input)
+            with acting(request.act):
+                result = tool.invoke(request.input)
             elapsed_ms = int((time.perf_counter() - start_time) * 1000)
 
             # Update invocation record

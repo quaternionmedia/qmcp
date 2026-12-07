@@ -39,6 +39,11 @@ class ToolInvokeRequest(BaseModel):
         default=None,
         description="Optional correlation ID for tracing",
     )
+    act: str | None = Field(
+        default=None,
+        description="The instruction whose act makes this call, by id. The caller's "
+                    "word: a tool that acts on it checks the instruction's own record",
+    )
     door: InvocationDoor | None = Field(
         default=None,
         description="Which way the call came in: http, mcp, toolset or protocol. "
