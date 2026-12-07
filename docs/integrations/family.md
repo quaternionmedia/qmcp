@@ -31,7 +31,7 @@ the settings name one hub.
 |---|---|---|
 | `family_identity` | `hub` | What the hub says it is: `hub` (the program), `family`, `contract`, `conformance` (the version of the contract's vectors it answers), `version` and `instance` |
 | `family_deliveries` | `hub`; `member`, optional: only the deliveries that named it | `members`: each member's name and how the hub reaches it, `push`, `local` or `pull`. `deliveries`, the oldest first: each one's `cue`, `member`, `via`, `status`, `done`, `error`, `ms` and `instance` |
-| `family_member` | `hub`; `name` | `name`, `via` and `last_delivery`, the newest delivery that named it or null. A `push` member adds `identity`, `state` (the member's own answer) and `state_error`. A `pull` member adds `waiting`: the `cue` and `action` the hub holds for it |
+| `family_member` | `hub`; `name` | `name`, `via` and `last_delivery`, the newest delivery that named it or null. A `push` member adds `identity`, `state` (the member's own answer) and `state_error` |
 
 A hub keeps a bounded list of deliveries and drops the oldest, so
 `family_deliveries` is the recent ones and never a history.
@@ -42,6 +42,12 @@ the settings. A member that does not answer leaves `state` null and says why in
 `state_error`; the hub's record of it is still returned. A `local` member lives
 in the hub's process and the contract gives it no route, so the tool returns
 no state for it.
+
+A `pull` member reads its action from the hub at `/family/members/<name>`, and
+the hub records a read of that route as the member taking the action. No tool
+asks that route, so a tool call never stands as a delivery. `last_delivery`
+says whether the member has taken its last action, in `done`; the action
+itself is not returned.
 
 ## Errors
 

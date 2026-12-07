@@ -102,8 +102,8 @@ running apothecary is checked by hand.
 Reads a family's hub over the routes `family/1` gives every hub. Provides:
 - `family_identity`: what a hub says it is
 - `family_deliveries`: a hub's members, and what became of each recent delivery
-- `family_member`: one member, with its state or the action the hub holds for
-  it
+- `family_member`: one member, with the last delivery that named it and, for a
+  member the hub pushes to, its state
 
 Configured by `QMCP_FAMILY_HUBS`, which names each hub; imports nothing from
 hearth. Every tool reads.
