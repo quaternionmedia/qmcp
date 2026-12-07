@@ -48,7 +48,8 @@ NOT_CONFIGURED = (
 
 # What a hub says it is, and what one delivery's outcome carries.
 IDENTITY_FACTS = ("hub", "family", "contract", "conformance", "version", "instance")
-DELIVERY_FACTS = ("cue", "member", "via", "status", "done", "error", "ms", "instance")
+DELIVERY_FACTS = ("cue", "member", "action", "via", "status", "done", "error", "ms",
+                  "instance")
 
 
 class FamilyError(RuntimeError):
@@ -272,7 +273,8 @@ def family_identity(params: dict[str, Any]) -> dict[str, Any]:
         "A hub's members and what became of each recent delivery, the oldest first. "
         "`members` maps each member's name to how the hub reaches it: push (the hub sends "
         "to it), local (it lives in the hub) or pull (it reads from the hub). Each delivery "
-        "has the cue, the member it named, how it travelled, the member's HTTP status, "
+        "has the cue, the member it named, the action it was sent, how it travelled, the "
+        "member's HTTP status, "
         "whether it is done, the error if it failed and the milliseconds it took. `member` "
         "narrows the deliveries to one member's."
     ),
@@ -301,8 +303,8 @@ def family_deliveries(params: dict[str, Any]) -> dict[str, Any]:
         "One member of a family, by its name in the hub: how the hub reaches it, the last "
         "delivery that named it, and what it holds now. For a member the hub pushes to, "
         "`state` is the member's own state and `identity` what it says it is. A member that "
-        "reads from the hub, or lives in it, publishes no state: `last_delivery` says "
-        "whether it has taken its last action, in `done`."
+        "reads from the hub, or lives in it, publishes no state: `last_delivery` holds "
+        "the `action` it was sent and says whether it has taken it, in `done`."
     ),
     input_schema={
         "type": "object",

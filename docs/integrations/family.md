@@ -31,7 +31,7 @@ the settings name one hub.
 | Tool | Input | Output |
 |---|---|---|
 | `family_identity` | `hub` | What the hub says it is: `hub` (the program), `family`, `contract`, `conformance` (the version of the contract's vectors it answers), `version` and `instance` |
-| `family_deliveries` | `hub`; `member`, optional: only the deliveries that named it | `members`: each member's name and how the hub reaches it, `push`, `local` or `pull`. `deliveries`, the oldest first: each one's `cue`, `member`, `via`, `status`, `done`, `error`, `ms` and `instance` |
+| `family_deliveries` | `hub`; `member`, optional: only the deliveries that named it | `members`: each member's name and how the hub reaches it, `push`, `local` or `pull`. `deliveries`, the oldest first: each one's `cue`, `member`, `action`, `via`, `status`, `done`, `error`, `ms` and `instance` |
 | `family_member` | `hub`; `name` | `name`, `via` and `last_delivery`, the newest delivery that named it or null. A `push` member adds `identity`, `state` (the member's own answer) and `state_error` |
 
 A hub keeps a bounded list of deliveries and drops the oldest, so
@@ -47,8 +47,10 @@ no state for it.
 A `pull` member reads its action from the hub at `/family/members/<name>`, and
 the hub records a read of that route as the member taking the action. No tool
 asks that route, so a tool call never stands as a delivery. `last_delivery`
-says whether the member has taken its last action, in `done`; the action
-itself is not returned.
+is read from the hub's record of deliveries, where each row carries the
+`action` it was sent: it holds what the member is waiting for and says whether
+the member has taken it, in `done`. A hub that replays a conformance version
+before `0.0.3` keeps no action on the row, and `action` is then null.
 
 ## Firing
 
