@@ -12,7 +12,8 @@ An instruction may itself be a script of tool calls. Each line of the form
     call <tool> <JSON object>
 
 is one call to a tool of the qmcp the brief hands over (`Brief.tools`), made
-in order through `POST /v1/tools/<tool>` and naming the brief's door. The
+in order through `POST /v1/tools/<tool>`, naming the brief's door and the
+instruction whose act this is, where the brief names one. The
 answer is then the last call's result as JSON, and every call is listed in
 the outcome's `detail`. A call the server answers with an error ends the run
 with that error and exit code 1, as does a script handed no tools. An
@@ -109,7 +110,8 @@ class ScriptedRuntime:
                     on_event("output", f"{CALL} {tool}")
                 try:
                     response = server.post(f"/v1/tools/{tool}",
-                                           json={"input": given, "door": brief.tools.door})
+                                           json={"input": given, "door": brief.tools.door,
+                                                 "act": brief.tools.act})
                     answered = response.json() if response.status_code == 200 else {
                         "error": f"qmcp answered {response.status_code} for {tool}: "
                                  f"{response.text[:300]}"}

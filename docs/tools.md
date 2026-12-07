@@ -144,6 +144,11 @@ the door it came through in `door`:
 | `protocol` | An act a turn of the Agent Host Protocol started |
 | `act` | An act any other instruction started: one spoken, typed, sent from a page or taken from the queue |
 
+A request may also name `act`, the id of the instruction whose act makes the
+call. The `scripted` runtime names it. It is the caller's word too: a tool
+that acts on it checks that instruction's own record, as `family_fire` does
+([family.md](integrations/family.md)).
+
 `qmcp_mcp.py` and `QMCPToolset` each name their own. Any other word is refused
 with 422. The door is the caller's word: the server records it and does not
 verify it, and it says nothing of who called or from where. A row the server

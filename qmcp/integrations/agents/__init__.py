@@ -60,6 +60,9 @@ class ToolsAt:
 
     url: str
     door: str = "http"
+    act: str | None = None
+    """The instruction whose act hands these over, by id. A runtime that makes
+    exactly the calls its instruction spells out names it in each call."""
 
 
 @dataclass(frozen=True)

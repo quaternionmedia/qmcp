@@ -415,6 +415,91 @@ def _spend(request_id: str, why: str | None) -> None:
         session.commit()
 
 
+FIRES = "fires"
+"""The key of an instruction's detail that holds each fire its script spelled
+out and its act made: the script line's number, and how the fire went."""
+
+
+def _mark_line(instruction_id: str, line: int, how: str | None) -> None:
+    """Write how a script line's fire went onto its instruction, or free the line."""
+    from qmcp.db.models import Instruction
+
+    with _rows()() as session:
+        row = session.get(Instruction, instruction_id)
+        fires = dict((row.detail or {}).get(FIRES) or {})
+        if how is None:
+            fires.pop(str(line), None)
+        else:
+            fires[str(line)] = how
+        row.detail = {**(row.detail or {}), FIRES: fires}
+        session.add(row)
+        session.commit()
+
+
+def _scripted_line(hub: HubConfig, cue: dict[str, Any],
+                   block: dict[str, Any]) -> tuple[str, int, str | None] | None:
+    """The line of an approved script that spells out this fire and has not
+    been fired on: the instruction's id, the line's number and the consent the
+    act stands on. None when the call names no act, or the server's record
+    does not bear it out.
+
+    The call's word is the instruction's id and nothing more. The record must
+    show an instruction that is being acted on, by the scripted runtime, whose
+    text a person approved and which holds a `family_fire` line for this hub
+    with this cue and this block. Each such line covers one fire.
+    """
+    from qmcp.db.models import Instruction, InstructionStatus
+    from qmcp.integrations.agents import SCRIPTED
+    from qmcp.integrations.agents.scripted import ScriptError, script_of
+    from qmcp.tools.context import current_act
+
+    instruction_id = current_act()
+    if not instruction_id:
+        return None
+    with _rows()() as session:
+        row = session.get(Instruction, instruction_id)
+        if (row is None or row.status != InstructionStatus.ACTING or row.runtime != SCRIPTED
+                or not row.consent_request_id):
+            return None
+        text, consent = row.text, row.consent_request_id
+        taken = set((row.detail or {}).get(FIRES) or {})
+    try:
+        script = script_of(text)
+    except ScriptError:
+        return None
+    for number, (tool, given) in enumerate(script):
+        if tool != FIRE or given.get("request_id") or str(number) in taken:
+            continue
+        try:
+            named = hub_named(given.get("hub"))
+        except FamilyError:
+            continue
+        if named.name == hub.name and given.get("cue") == cue and given.get("family") == block:
+            return instruction_id, number, consent
+    return None
+
+
+def _fire_for_script(hub: HubConfig, cue: dict[str, Any], block: dict[str, Any],
+                     instruction_id: str, line: int, consent: str | None) -> dict[str, Any]:
+    """Fire what a line of an approved script spells out. The line is marked
+    before the fire is sent and freed if the hub refuses, as a consent is."""
+    _mark_line(instruction_id, line, IN_FLIGHT)
+    try:
+        answered = client(hub.name).post("/family/fire", {"cue": cue, "family": block})
+        answered = _expect(answered, dict, f"the {hub.name} hub", "/family/fire")
+    except FamilyError as failed:
+        if failed.status is not None and 400 <= failed.status < 500:
+            _mark_line(instruction_id, line, None)  # the hub refused, so nothing fired
+            raise
+        _mark_line(instruction_id, line, f"the fire may have reached the hub ({failed})")
+        raise FamilyError(f"{failed}. The fire may have reached the hub, so the script's "
+                          f"line is spent and firing again takes a consent",
+                          status=failed.status, detail=failed.detail) from failed
+    _mark_line(instruction_id, line, "fired")
+    return {"status": "fired", "hub": hub.name, "named": answered.get("named"),
+            "approved_with": {"instruction": instruction_id, "consent": consent}}
+
+
 def _fire_on_consent(request_id: str) -> dict[str, Any]:
     """Fire what the request holds, when the queue holds `approve` for it and
     no fire on it may have reached the hub before. Any other state is returned
@@ -495,7 +580,8 @@ def _fire_on_consent(request_id: str) -> dict[str, Any]:
         "if nobody answered in time, and `fired` with the members the block named once "
         "they approved. `family` maps each member's name to the action it is handed. A "
         "consent fires once, and fires what it was asked for. A fire the hub refuses "
-        "leaves the consent to be fired on again; one the hub does not answer spends it."
+        "leaves the consent to be fired on again; one the hub does not answer spends it. "
+        "A fire that an approved script spells out is fired at once, with no second consent."
     ),
     input_schema={
         "type": "object",
@@ -522,7 +608,11 @@ def family_fire(params: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("cue is required, as an object")
     if not isinstance(block, dict) or not block:
         raise ValueError("family is required, as an object of member name to action")
-    return _ask_consent(hub_named(params.get("hub")), cue, block)
+    hub = hub_named(params.get("hub"))
+    scripted = _scripted_line(hub, cue, block)
+    if scripted is not None:
+        return _fire_for_script(hub, cue, block, *scripted)
+    return _ask_consent(hub, cue, block)
 
 
 __all__ = [

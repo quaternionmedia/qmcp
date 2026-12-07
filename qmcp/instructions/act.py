@@ -205,12 +205,13 @@ def _is_pending(client: Any, request_id: str) -> bool:
         offset += PAGE
 
 
-def tools_for(client: Any, source: Any) -> ToolsAt | None:
+def tools_for(client: Any, source: Any, instruction_id: str | None = None) -> ToolsAt | None:
     """qmcp's tools, as the act of an instruction that arrived by `source` hands
     them to its runtime: the server the queue's client reaches, or None for a
     client that names no server. A call the runtime makes names the door
     `protocol` when the instruction is a turn of the Agent Host Protocol, and
     `act` otherwise, so `http` is left to a call made of the route directly.
+    `instruction_id` is the instruction whose act this is.
     """
     url = getattr(client, "base_url", None)
     if not url:
@@ -218,7 +219,7 @@ def tools_for(client: Any, source: Any) -> ToolsAt | None:
     arrived = getattr(source, "value", source)
     door = (InvocationDoor.PROTOCOL if arrived == InstructionSource.PROTOCOL.value
             else InvocationDoor.ACT)
-    return ToolsAt(url=str(url), door=door.value)
+    return ToolsAt(url=str(url), door=door.value, act=instruction_id)
 
 
 def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: Any,
@@ -254,7 +255,7 @@ def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: A
         if row is None:
             raise NoSuchInstruction(f"Instruction '{instruction_id}' not found")
         text, project, status = row.text, row.project, row.status.value
-        tools = tools_for(client, row.source)
+        tools = tools_for(client, row.source, row.id)
         given = consent(row)
 
     # --- the clone -----------------------------------------------------------
