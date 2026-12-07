@@ -8,6 +8,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from qmcp.db.models import InvocationDoor
+
 
 class ToolDefinition(BaseModel):
     """Definition of an MCP tool for discovery."""
@@ -36,6 +38,11 @@ class ToolInvokeRequest(BaseModel):
     correlation_id: str | None = Field(
         default=None,
         description="Optional correlation ID for tracing",
+    )
+    door: InvocationDoor | None = Field(
+        default=None,
+        description="Which way the call came in: http, mcp, toolset or protocol. "
+                    "Left out, the call is recorded as http",
     )
 
 

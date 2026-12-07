@@ -125,9 +125,30 @@ GET /v1/invocations/{invocation_id}
   "duration_ms": 1,
   "created_at": "2026-01-18T12:00:00Z",
   "completed_at": "2026-01-18T12:00:00Z",
-  "correlation_id": null
+  "correlation_id": null,
+  "door": "http"
 }
 ```
+
+### The door a call came through
+
+Every way to a tool ends at `POST /v1/tools/{name}`, and the request may name
+the door it came through in `door`:
+
+| `door` | The caller |
+|---|---|
+| `http` | The route called directly, and any call that names no door |
+| `mcp` | `qmcp_mcp.py`, qmcp's MCP server on stdio |
+| `toolset` | `QMCPToolset`, the PydanticAI toolset |
+| `protocol` | An act a turn of the Agent Host Protocol started |
+
+`qmcp_mcp.py` and `QMCPToolset` each name their own. Any other word is refused
+with 422. The door is the caller's word: the server records it and does not
+verify it, and it says nothing of who called or from where. A row the server
+wrote itself, as a self-check does, has no door.
+
+`tests/test_tool_doors.py` calls each family tool through each of the first
+three and holds the answers equal.
 
 ---
 
