@@ -253,6 +253,7 @@ HUB_INPUT = {
 
 @tool_registry.register(
     name="family_identity",
+    reads_only=True,
     description=(
         "What a family's hub says it is: the program that is the hub, the family it "
         "coordinates, the contract it keeps (family/1), the version of the conformance "
@@ -269,6 +270,7 @@ def family_identity(params: dict[str, Any]) -> dict[str, Any]:
 
 @tool_registry.register(
     name="family_deliveries",
+    reads_only=True,
     description=(
         "A hub's members and what became of each recent delivery, the oldest first. "
         "`members` maps each member's name to how the hub reaches it: push (the hub sends "
@@ -299,6 +301,7 @@ def family_deliveries(params: dict[str, Any]) -> dict[str, Any]:
 
 @tool_registry.register(
     name="family_member",
+    reads_only=True,
     description=(
         "One member of a family, by its name in the hub: how the hub reaches it, the last "
         "delivery that named it, and what it holds now. For a member the hub pushes to, "

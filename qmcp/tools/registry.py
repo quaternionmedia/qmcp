@@ -21,6 +21,9 @@ class Tool:
     description: str
     handler: Callable[[dict[str, Any]], Any]
     input_schema: dict[str, Any] = field(default_factory=dict)
+    reads_only: bool = False
+    """Declared at registration: the tool reads from a service and changes
+    nothing there. It is the registration's word; nothing checks the handler."""
 
     def to_definition(self) -> ToolDefinition:
         """Convert to MCP tool definition for discovery."""
@@ -28,6 +31,7 @@ class Tool:
             name=self.name,
             description=self.description,
             input_schema=self.input_schema,
+            reads_only=self.reads_only,
         )
 
     def invoke(self, params: dict[str, Any]) -> Any:
@@ -52,6 +56,7 @@ class ToolRegistry:
         name: str,
         description: str,
         input_schema: dict[str, Any] | None = None,
+        reads_only: bool = False,
     ) -> Callable[[Callable[[dict[str, Any]], Any]], Callable[[dict[str, Any]], Any]]:
         """Decorator to register a tool.
 
@@ -59,6 +64,9 @@ class ToolRegistry:
             @registry.register("echo", "Echo the input back")
             def echo(params: dict) -> str:
                 return params.get("message", "")
+
+        `reads_only` declares that the tool reads from a service and changes
+        nothing there. Left out, the tool is published as not declared.
         """
 
         def decorator(
@@ -69,6 +77,7 @@ class ToolRegistry:
                 description=description,
                 handler=func,
                 input_schema=input_schema or {},
+                reads_only=reads_only,
             )
             self._tools[name] = tool
             return func

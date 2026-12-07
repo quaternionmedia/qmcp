@@ -34,7 +34,8 @@ GET /v1/tools
           "message": {"type": "string", "description": "The message to echo back"}
         },
         "required": ["message"]
-      }
+      },
+      "reads_only": false
     },
     {
       "name": "planner",
@@ -298,6 +299,18 @@ holds `approve` for it. No call waits for the person.
 
 ---
 
+### A tool that only reads
+
+Each definition carries `reads_only`. It is true when the tool's registration
+says the tool reads from a service qmcp is configured with and changes nothing
+there: the alfred, apothecary and family tools that list or look something up.
+False says only that nothing declared it, so `echo`, which changes nothing
+either, is published as false. The mark is the registration's word. Nothing
+checks a handler against it, so a tool marked wrongly is published wrongly.
+
+The local runtime offers its model every tool published with the mark, and no
+other ([voice.md](integrations/voice.md), *The local runtime*).
+
 ## Adding Custom Tools
 
 See [contributing.md](contributing.md) for how to add new tools.
@@ -308,6 +321,7 @@ from qmcp.tools import tool_registry
 @tool_registry.register(
     name="my_tool",
     description="What this tool does",
+    reads_only=True,  # only for a tool that reads from a service and changes nothing
     input_schema={
         "type": "object",
         "properties": {

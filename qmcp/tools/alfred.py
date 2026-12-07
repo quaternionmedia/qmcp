@@ -526,6 +526,7 @@ def link_expiry(link: str | None) -> str | None:
 
 @tool_registry.register(
     name="alfred_projects",
+    reads_only=True,
     description=(
         "List the alfred projects the configured account can see: each one's id, name, "
         "the number of clips on its timeline, and the duration saved with it (null when "
@@ -555,6 +556,7 @@ def alfred_projects(params: dict[str, Any]) -> list[dict[str, Any]]:
 
 @tool_registry.register(
     name="alfred_templates",
+    reads_only=True,
     description=(
         "List the render templates alfred accepts for a template clip: each one's name, "
         "description, the parameters it takes, and whether it is deprecated."
@@ -679,6 +681,7 @@ def alfred_render_enqueue(params: dict[str, Any]) -> dict[str, Any]:
 
 @tool_registry.register(
     name="alfred_render_status",
+    reads_only=True,
     description=(
         "Where an alfred render has got to: its state (queued, rendering, rendered or "
         "failed), progress, the error when it failed, and once it is rendered an absolute "
@@ -775,6 +778,7 @@ _PROJECT_ID = {
 
 @tool_registry.register(
     name="alfred_captions",
+    reads_only=True,
     description=(
         "An alfred project's captions -- each one's start and end in timeline seconds and "
         "its text -- the caption style its renders use, with whether it is enabled, and its "
@@ -899,6 +903,7 @@ def alfred_captions_set(params: dict[str, Any]) -> dict[str, Any]:
 
 @tool_registry.register(
     name="alfred_health",
+    reads_only=True,
     description=(
         "alfred's report on itself, as alfred answers it: whether its API and database "
         "answer, how many render workers are running, how many renders are waiting (null "

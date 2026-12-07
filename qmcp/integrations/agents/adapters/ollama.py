@@ -9,8 +9,8 @@ at most `MAX_STEPS` calls, each capped at `MAX_TOKENS` tokens and `TIMEOUT`
 seconds, and a timed-out call is retried once against a fresh load. The
 product is named here and in `qmcp.localmodel`, and nowhere else.
 
-Handed qmcp's tools (`Brief.tools`), it also offers the model the ones named
-in `OFFERED` that the server publishes, in the same one-object protocol, and
+Handed qmcp's tools (`Brief.tools`), it also offers the model every tool the
+server publishes as one that only reads, in the same one-object protocol, and
 makes each call through `POST /v1/tools/<tool>` naming the brief's door.
 
 `docs/integrations/voice.md`, *The local runtime*, explains the tool protocol, the bounds and the
@@ -48,9 +48,10 @@ READ_CHARS = 6_000
 LIST_ENTRIES = 200
 SEARCH_HITS = 40
 
-# The tools of qmcp the model is offered when the act hands them over. Each
-# reads; none of qmcp's tools that change anything is offered.
-OFFERED = ("family_identity", "family_deliveries", "family_member")
+# Which of qmcp's tools the model is offered when the act hands them over:
+# every one the server publishes with `reads_only`. A tuple of names narrows
+# that to the ones it names; it never widens it.
+EVERY_READ = None
 
 LIST_SECONDS = 10.0
 CALL_SECONDS = 60.0
@@ -246,18 +247,20 @@ def call_tool(root: Path, name: str, arguments: dict[str, Any]) -> str:
         return f"refused: {refusal}"
 
 
-def offered_by(server: httpx.Client, names: tuple[str, ...]) -> list[dict[str, Any]]:
-    """The definitions of the tools in `names` that the qmcp at `server`
-    publishes, in the order of `names`. A server that does not answer, or
-    answers something else, publishes none."""
+def offered_by(server: httpx.Client,
+               names: tuple[str, ...] | None = EVERY_READ) -> list[dict[str, Any]]:
+    """The definitions of the tools the qmcp at `server` publishes as ones that
+    only read, in the order it lists them; `names` keeps the ones it names. A
+    server that does not answer, or answers something else, publishes none."""
     try:
         response = server.get("/v1/tools", timeout=LIST_SECONDS)
         response.raise_for_status()
         listed = response.json().get("tools") or []
-        published = {tool.get("name"): tool for tool in listed if isinstance(tool, dict)}
+        reads = [tool for tool in listed if isinstance(tool, dict)
+                 and isinstance(tool.get("name"), str) and tool.get("reads_only") is True]
     except (httpx.HTTPError, ValueError, AttributeError):
         return []
-    return [published[name] for name in names if name in published]
+    return [tool for tool in reads if names is None or tool["name"] in names]
 
 
 def shape_of(tool: dict[str, Any]) -> str:
@@ -310,7 +313,7 @@ class Runtime:
                  clock: Callable[[], float] = time.monotonic,
                  max_steps: int = MAX_STEPS, recover_timeouts: bool = True,
                  max_tokens: int = MAX_TOKENS, timeout: float = TIMEOUT,
-                 offered: tuple[str, ...] = OFFERED) -> None:
+                 offered: tuple[str, ...] | None = EVERY_READ) -> None:
         self.endpoint = endpoint.rstrip("/")
         self.model = model
         self.client = client
@@ -367,8 +370,8 @@ class Runtime:
                                 " earlier instruction(s) from qmcp's record")
         # qmcp's tools, where the act handed them over and the server publishes
         # one that is offered: asked through a client of this run's own.
-        server = (httpx.Client(base_url=brief.tools.url) if brief.tools and self.offered
-                  else None)
+        server = (httpx.Client(base_url=brief.tools.url)
+                  if brief.tools and self.offered != () else None)
         published = offered_by(server, self.offered) if server else []
         of_qmcp = [tool["name"] for tool in published]
         system = SYSTEM + (ALSO + "\n".join(shape_of(tool) for tool in published)

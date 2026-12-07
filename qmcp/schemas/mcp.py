@@ -20,6 +20,11 @@ class ToolDefinition(BaseModel):
         default_factory=dict,
         description="JSON Schema for tool input",
     )
+    reads_only: bool = Field(
+        default=False,
+        description="True when the tool's registration says it reads from a service "
+                    "and changes nothing there. False says only that nothing declared it",
+    )
 
 
 class ToolListResponse(BaseModel):
