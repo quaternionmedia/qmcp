@@ -53,6 +53,16 @@ class Turn:
 
 
 @dataclass(frozen=True)
+class ToolsAt:
+    """qmcp's tools, as a runtime is handed them: the server that publishes
+    them at `GET /v1/tools` and runs one at `POST /v1/tools/{name}`, and the
+    door the runtime names in each call, so the call's row says how it came."""
+
+    url: str
+    door: str = "http"
+
+
+@dataclass(frozen=True)
 class Brief:
     """Everything a runtime is given for one run, assembled by qmcp."""
 
@@ -61,6 +71,10 @@ class Brief:
     project: str | None = None
     history: tuple[Turn, ...] = ()
     """The project's earlier instructions that ran, oldest first."""
+
+    tools: ToolsAt | None = None
+    """qmcp's tools, where the act was handed them; None where it was not. A
+    runtime that calls none ignores this."""
 
     def prompt(self) -> str:
         """The brief as one prompt, rendered here so every runtime reads the
@@ -187,6 +201,7 @@ __all__ = [
     "AgentRuntime",
     "Brief",
     "OnEvent",
+    "ToolsAt",
     "Turn",
     "adapter_names",
     "runtime_class",

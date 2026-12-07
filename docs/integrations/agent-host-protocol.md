@@ -87,6 +87,36 @@ A person answers in either place.
 `responded_by` names the surface the answer came through. qmcp does not know
 who the person at the client is.
 
+### What a turn reaches
+
+The act a turn starts hands its runtime qmcp's tools: the address of the
+server that started it, where `GET /v1/tools` lists them and
+`POST /v1/tools/{name}` runs one. A call the runtime makes is an invocation
+like any other, and its row names the door `protocol`
+([tools.md](../tools.md)). A runtime that calls no tool ignores what it was
+handed.
+
+Nothing is handed over before a person approves the turn on the human queue:
+a turn that is held, refused or left unanswered runs no runtime, so it calls
+no tool.
+
+| Runtime | What it does with the tools |
+|---|---|
+| `scripted` | Makes each call its instruction scripts, as below |
+| the others | Nothing: each has the tools its own adapter gives it |
+
+The `scripted` runtime reads a script out of the turn's text. Each line of the
+form `call <tool> <JSON object>` is one call, made in order; the turn ends
+with the last call's result as JSON. A call the server answers with an error
+ends the turn with that error. A turn that says
+
+```
+call family_identity {"hub": "stage"}
+```
+
+ends with what the hub named `stage` in `QMCP_FAMILY_HUBS` says it is
+([family.md](family.md)).
+
 ### One act at a time
 
 A turn started while a conversation or an act runs is echoed to the client
@@ -145,6 +175,13 @@ answers the consent `approve` in one turn and `hold` in another, against a
 server on a socket and a database of its own. Its reducers, given every
 action the host sent, hold the same chat and session state as the host's own
 snapshots, during the turn and after it.
+
+`tests/test_turn_reaches_a_tool.py` carries a turn through to a tool. A turn
+on the `scripted` runtime, approved, reads a family's hub through
+`family_identity` and ends with the tool's answer, and the call's row names
+the door `protocol`; a held turn calls nothing. The turn is driven by a client
+written in the test, with the consent answered on the queue, and by the
+published client, which answers it in the chat.
 
 Those tests need Node and the package:
 
