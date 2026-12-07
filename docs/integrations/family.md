@@ -1,0 +1,72 @@
+# Family Hubs
+
+qmcp reads a family's hub. A family is a set of programs that take cues from
+one hub, and `family/1` is the contract every hub and member answers; hearth
+holds it. The tools read what a hub says it is, its members and what became of
+each recent delivery, and one member. Every tool reads; none fires a cue or
+hands a member an action.
+
+The tools use the routes the contract gives every hub and import no hearth
+code. Every call is a tool invocation, so qmcp records it.
+
+## Configuration
+
+| Setting | Meaning |
+|---|---|
+| `QMCP_FAMILY_HUBS` | A JSON object of name to address, one entry per hub, such as `{"workshop": "http://127.0.0.1:8000", "stage": "http://127.0.0.1:8200"}`. The name is the operator's choice and is what a tool's `hub` input takes. Unset, every tool says no hub is configured |
+| `QMCP_FAMILY_TIMEOUT` | Seconds a hub or a member has to answer one request; the default is in `qmcp/config.py`. A connection must open within `CONNECT_TIMEOUT` (`qmcp.tools.family`) |
+
+qmcp reads them as it reads every setting: once per server process, from the
+environment or a `.env` file in the directory the server starts in.
+
+The contract's routes ask for no account, so the tools send none. A hub that
+keeps its routes behind a login is not read.
+
+## Tools
+
+Every tool takes `hub`, a name from `QMCP_FAMILY_HUBS`. It is optional when
+the settings name one hub.
+
+| Tool | Input | Output |
+|---|---|---|
+| `family_identity` | `hub` | What the hub says it is: `hub` (the program), `family`, `contract`, `conformance` (the version of the contract's vectors it answers), `version` and `instance` |
+| `family_deliveries` | `hub`; `member`, optional: only the deliveries that named it | `members`: each member's name and how the hub reaches it, `push`, `local` or `pull`. `deliveries`, the oldest first: each one's `cue`, `member`, `via`, `status`, `done`, `error`, `ms` and `instance` |
+| `family_member` | `hub`; `name` | `name`, `via` and `last_delivery`, the newest delivery that named it or null. A `push` member adds `identity`, `state` (the member's own answer) and `state_error`. A `pull` member adds `waiting`: the `cue` and `action` the hub holds for it |
+
+A hub keeps a bounded list of deliveries and drops the oldest, so
+`family_deliveries` is the recent ones and never a history.
+
+`family_member` reads a `push` member's state from the member, at the address
+the hub holds for it: the one request a tool makes that is not to an address in
+the settings. A member that does not answer leaves `state` null and says why in
+`state_error`; the hub's record of it is still returned. A `local` member lives
+in the hub's process and the contract gives it no route, so the tool returns
+no state for it.
+
+## Errors
+
+A tool that cannot answer raises, and the server records the message as the
+invocation's error.
+
+| What happened | The error says |
+|---|---|
+| `QMCP_FAMILY_HUBS` is unset or empty | no family hub is configured, and which setting names one |
+| `hub` is not a name the setting holds | the name asked for, and the names it holds |
+| `hub` is left out and the setting names several | that `hub` is required, and the names |
+| Nothing answers at the hub's address | the hub by name, its address and the request |
+| The hub did not answer in time | which request, and the seconds it had |
+| The hub refused the request | its status and its own `detail` |
+| The answer is not JSON, or not the shape `family/1` serves | what was answered instead; the address may name another server |
+| `name` is not a member of the hub | the name asked for, and the hub's members |
+
+## Testing
+
+`tests/test_family_tools.py` runs every tool against a hub in each shape one
+takes, served on loopback by `tests/family_hubs.py` from hearth's own
+coordinator, and against a stand-in behind `httpx.MockTransport` for a hub that
+refuses and a member that is down. `tests/test_family_hubs.py` holds those hubs
+to hearth's checker. A running hub is checked by hand:
+
+```bash
+QMCP_FAMILY_HUBS='{"workshop": "http://127.0.0.1:8000"}' uv run python -c "from qmcp.tools.family import family_identity as f; print(f({}))"
+```
