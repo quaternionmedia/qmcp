@@ -64,7 +64,10 @@ The ask puts a request of type `approval` on the human queue, with the options
 answered like any other request on the queue ([human_in_loop.md](../human_in_loop.md)).
 
 The fire sends `POST /family/fire` to the hub, which a hub serves when its
-exemplar gives the route its own fire. What is sent is the cue and the block
+exemplar gives the route its own fire, and answers for a caller on its own
+loopback only. So a hub is fired by a qmcp on the hub's machine, at a
+loopback address; one on another machine is refused 403, which the tool
+raises as its error. What is sent is the cue and the block
 the request holds: a `cue` or `family` given with a `request_id` is not read.
 A consent fires once, and a second fire on it is an error. `fired` says the
 hub took the cue; how each delivery went is read with `family_deliveries`.
