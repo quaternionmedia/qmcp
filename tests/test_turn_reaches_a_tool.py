@@ -82,11 +82,14 @@ def test_a_script_handed_no_tools_fails_and_calls_nothing() -> None:
 
 def test_the_tools_an_act_hands_over_name_the_door_its_instruction_came_by() -> None:
     """Mutation seen red: every act naming `protocol` -- a spoken instruction's
-    call would be recorded as a turn's."""
+    call would be recorded as a turn's. Mutation seen red: an act that no turn
+    started naming `http` -- its call would read as one made of the route."""
     client = MCPClient(base_url="http://127.0.0.1:1/")
     assert tools_for(client, InstructionSource.PROTOCOL) == ToolsAt("http://127.0.0.1:1",
                                                                      "protocol")
-    assert tools_for(client, InstructionSource.VOICE) == ToolsAt("http://127.0.0.1:1", "http")
+    for source in InstructionSource:
+        if source is not InstructionSource.PROTOCOL:
+            assert tools_for(client, source) == ToolsAt("http://127.0.0.1:1", "act")
     assert tools_for(object(), InstructionSource.PROTOCOL) is None
 
 
@@ -97,7 +100,10 @@ def test_a_script_runs_each_call_in_order_and_answers_with_the_last(tmp_path) ->
         outcome = ScriptedRuntime().run(Brief(
             instruction='call echo {"message": "one"}\ncall echo {"message": "two"}',
             cwd=tmp_path, tools=ToolsAt(url, "protocol")))
+        ScriptedRuntime().run(Brief(instruction='call echo {"message": "three"}',
+                                    cwd=tmp_path, tools=ToolsAt(url, "act")))
         rows = httpx.get(f"{url}/v1/invocations").json()["invocations"]
+    assert rows.pop(0)["door"] == "act"  # the newest row is listed first
 
     assert outcome.exit_code == 0 and json.loads(outcome.text) == "two"
     assert outcome.spent == 0

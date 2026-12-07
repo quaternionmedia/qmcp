@@ -93,8 +93,8 @@ The act a turn starts hands its runtime qmcp's tools: the address of the
 server that started it, where `GET /v1/tools` lists them and
 `POST /v1/tools/{name}` runs one. A call the runtime makes is an invocation
 like any other, and its row names the door `protocol`
-([tools.md](../tools.md)). A runtime that calls no tool ignores what it was
-handed.
+([tools.md](../tools.md)); the act of an instruction that came any other way
+names `act`. A runtime that calls no tool ignores what it was handed.
 
 Nothing is handed over before a person approves the turn on the human queue:
 a turn that is held, refused or left unanswered runs no runtime, so it calls

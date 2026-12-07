@@ -210,14 +210,14 @@ def tools_for(client: Any, source: Any) -> ToolsAt | None:
     them to its runtime: the server the queue's client reaches, or None for a
     client that names no server. A call the runtime makes names the door
     `protocol` when the instruction is a turn of the Agent Host Protocol, and
-    `http` otherwise.
+    `act` otherwise, so `http` is left to a call made of the route directly.
     """
     url = getattr(client, "base_url", None)
     if not url:
         return None
     arrived = getattr(source, "value", source)
     door = (InvocationDoor.PROTOCOL if arrived == InstructionSource.PROTOCOL.value
-            else InvocationDoor.HTTP)
+            else InvocationDoor.ACT)
     return ToolsAt(url=str(url), door=door.value)
 
 

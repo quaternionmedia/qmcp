@@ -141,6 +141,7 @@ the door it came through in `door`:
 | `mcp` | `qmcp_mcp.py`, qmcp's MCP server on stdio |
 | `toolset` | `QMCPToolset`, the PydanticAI toolset |
 | `protocol` | An act a turn of the Agent Host Protocol started |
+| `act` | An act any other instruction started: one spoken, typed, sent from a page or taken from the queue |
 
 `qmcp_mcp.py` and `QMCPToolset` each name their own. Any other word is refused
 with 422. The door is the caller's word: the server records it and does not
