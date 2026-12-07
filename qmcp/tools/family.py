@@ -5,9 +5,13 @@ A family is a set of programs that take cues from one hub. `family_identity`,
 `QMCP_FAMILY_HUBS` and return what it answered. `docs/integrations/family.md`
 is the reference: the setting, each tool's input and output, and the errors.
 
-Every tool here reads. None fires a cue or hands a member an action.
+Those three read. `family_fire` is the one write: it fires a cue at a hub that
+serves `POST /family/fire`, and only on a consent a person gave on qmcp's
+human queue. A first call asks the consent and reaches no hub; a later call
+naming that request fires what the request holds, once, when the queue holds
+`approve` for it.
 
-Nothing from hearth, which holds the contract, is imported; every call is an
+Nothing from hearth, which holds the contract, is imported; every read is an
 HTTP GET. `family_member` makes one request past the hub: a member the hub
 pushes to is asked for its state at the address the hub holds for it. No tool
 asks a hub's `/family/members/<name>`: that route is the pull member's own,
@@ -21,7 +25,9 @@ HTTP client per hub.
 from __future__ import annotations
 
 import threading
+import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -131,23 +137,32 @@ class HubClient:
         """The JSON the hub answers `GET path` with."""
         return self.ask(f"the {self.config.name} hub", self.config.url, path)
 
-    def ask(self, who: str, base: str, path: str) -> Any:
-        """The JSON `who`, answering at `base`, gives `GET path`."""
+    def post(self, path: str, body: Any) -> Any:
+        """The JSON the hub answers `POST path` with, sent `body` as JSON."""
+        return self.ask(f"the {self.config.name} hub", self.config.url, path, body=body)
+
+    def ask(self, who: str, base: str, path: str, *, body: Any = None) -> Any:
+        """The JSON `who`, answering at `base`, gives `GET path`, or `POST path`
+        when there is a `body` to send."""
+        verb = "GET" if body is None else "POST"
         try:
-            response = self._http.get(base.rstrip("/") + path)
+            if body is None:
+                response = self._http.get(base.rstrip("/") + path)
+            else:
+                response = self._http.post(base.rstrip("/") + path, json=body)
         except httpx.TimeoutException as exc:
             raise FamilyError(
-                f"{who} at {base} did not answer GET {path} in time "
+                f"{who} at {base} did not answer {verb} {path} in time "
                 f"({type(exc).__name__}, {self.config.timeout:g} s)"
             ) from exc
         except httpx.HTTPError as exc:
             raise FamilyError(
-                f"{who} at {base} could not be reached for GET {path}: {exc}"
+                f"{who} at {base} could not be reached for {verb} {path}: {exc}"
             ) from exc
         if response.is_error:
             detail = _detail(response)
             raise FamilyError(
-                f"{who} refused GET {path} ({response.status_code}): {detail}",
+                f"{who} refused {verb} {path} ({response.status_code}): {detail}",
                 status=response.status_code, detail=detail,
             )
         try:
@@ -155,7 +170,7 @@ class HubClient:
         except ValueError:
             kind = response.headers.get("content-type", "a body")
             raise FamilyError(
-                f"{who} answered GET {path} with {kind}, not JSON",
+                f"{who} answered {verb} {path} with {kind}, not JSON",
                 status=response.status_code,
             ) from None
 
@@ -326,6 +341,139 @@ def family_member(params: dict[str, Any]) -> dict[str, Any]:
         except FamilyError as unanswered:
             view["state_error"] = str(unanswered)
     return view
+
+
+# ---------------------------------------------------------------------------
+# The one write: firing, on a person's consent
+# ---------------------------------------------------------------------------
+
+FIRE = "family_fire"
+APPROVE, HOLD = "approve", "hold"
+DEFAULT_CONSENT_SECONDS: int = config.Settings.model_fields["family_fire_consent_seconds"].default
+
+
+def _rows() -> Any:
+    """Sessions over the server's database, where the human queue and the
+    invocation rows are. Read here and not through the server's own routes: a
+    tool runs inside the server's request, and a request to itself would wait
+    on itself."""
+    from qmcp.instructions.act import configured_rows
+
+    return configured_rows()
+
+
+def _consent_seconds() -> int:
+    seconds = getattr(config.get_settings(), "family_fire_consent_seconds", None)
+    return DEFAULT_CONSENT_SECONDS if seconds is None else int(seconds)
+
+
+def _ask_consent(hub: HubConfig, cue: dict[str, Any], block: dict[str, Any]) -> dict[str, Any]:
+    """Put one fire to a person on the human queue. Nothing reaches the hub."""
+    from qmcp.db.models import HumanRequest
+
+    seconds = _consent_seconds()
+    now = datetime.now(UTC)
+    request_id = f"family-fire-{uuid.uuid4()}"
+    named = ", ".join(sorted(block)) or "no member"
+    said = " ".join(str(cue[key]) for key in ("number", "name") if cue.get(key)) or "a cue"
+    prompt = f"Fire {said} at the {hub.name} hub, naming {named}?"
+    with _rows()() as session:
+        session.add(HumanRequest(
+            id=request_id, request_type="approval", prompt=prompt, options=[APPROVE, HOLD],
+            context={"tool": FIRE, "hub": hub.name, "url": hub.url, "cue": cue, "family": block},
+            timeout_seconds=seconds, created_at=now, expires_at=now + timedelta(seconds=seconds)))
+        session.commit()
+    return {"status": "asked", "request_id": request_id, "prompt": prompt,
+            "expires_in_seconds": seconds}
+
+
+def _fire_on_consent(request_id: str) -> dict[str, Any]:
+    """Fire what the request holds, when the queue holds `approve` for it and
+    nothing was fired on it before. Any other state is returned and fires
+    nothing."""
+    from sqlmodel import select
+
+    from qmcp.db.models import (
+        HumanRequest,
+        HumanRequestStatus,
+        HumanResponse,
+        InvocationStatus,
+        ToolInvocation,
+    )
+
+    with _rows()() as session:
+        request = session.get(HumanRequest, request_id)
+        if request is None or (request.context or {}).get("tool") != FIRE:
+            raise FamilyError(f"{request_id} is not a consent {FIRE} asked")
+        context = dict(request.context)
+        answers = session.exec(select(HumanResponse).where(
+            HumanResponse.request_id == request_id).order_by(HumanResponse.created_at)).all()
+        answer = answers[-1].response if answers else None
+        expires = request.expires_at
+        if expires is not None and expires.tzinfo is None:
+            expires = expires.replace(tzinfo=UTC)
+        expired = request.status == HumanRequestStatus.EXPIRED or (
+            answer is None and expires is not None and expires <= datetime.now(UTC))
+        earlier = session.exec(select(ToolInvocation).where(
+            ToolInvocation.tool_name == FIRE,
+            ToolInvocation.status == InvocationStatus.SUCCESS)).all()
+        fired = any(isinstance(row.result, dict) and row.result.get("status") == "fired"
+                    and row.result.get("request_id") == request_id for row in earlier)
+    told = {"request_id": request_id, "hub": context.get("hub")}
+    if answer is None:
+        return {**told, "status": "expired" if expired else "waiting"}
+    if answer != APPROVE:
+        return {**told, "status": "held", "answer": answer}
+    if fired:
+        raise FamilyError(f"{request_id} was fired on already; a consent fires once")
+    hub = hub_named(context.get("hub"))
+    if hub.url != context.get("url"):
+        raise FamilyError(
+            f"the {hub.name} hub was at {context.get('url')} when {request_id} was approved, "
+            f"and the settings now name {hub.url}; nothing was fired")
+    answered = client(hub.name).post("/family/fire", {"cue": context.get("cue"),
+                                                      "family": context.get("family")})
+    answered = _expect(answered, dict, f"the {hub.name} hub", "/family/fire")
+    return {**told, "status": "fired", "named": answered.get("named")}
+
+
+@tool_registry.register(
+    name=FIRE,
+    description=(
+        "Fire a cue at a family's hub, on a person's consent. Called with `cue` and "
+        "`family`, it asks a person on qmcp's human queue and returns `status: asked` with "
+        "a `request_id`; nothing reaches the hub. Called again with that `request_id`, it "
+        "returns `waiting` until a person answers, `held` if they did not approve, `expired` "
+        "if nobody answered in time, and `fired` with the members the block named once "
+        "they approved. `family` maps each member's name to the action it is handed. A "
+        "consent fires once, and fires what it was asked for."
+    ),
+    input_schema={
+        "type": "object",
+        "properties": {
+            "hub": HUB_INPUT,
+            "cue": {"type": "object",
+                    "description": "What fires: its `number`, its `name` and, if known, "
+                                   "`fired_at`"},
+            "family": {"type": "object",
+                       "description": "Each member's name and the action it is handed, such "
+                                      'as {"counter": {"set": 4}}'},
+            "request_id": {"type": "string",
+                           "description": "The consent an earlier call asked; with it, `cue` "
+                                          "and `family` are not read"},
+        },
+    },
+)
+def family_fire(params: dict[str, Any]) -> dict[str, Any]:
+    request_id = params.get("request_id")
+    if request_id:
+        return _fire_on_consent(str(request_id))
+    cue, block = params.get("cue"), params.get("family")
+    if not isinstance(cue, dict) or not cue:
+        raise ValueError("cue is required, as an object")
+    if not isinstance(block, dict) or not block:
+        raise ValueError("family is required, as an object of member name to action")
+    return _ask_consent(hub_named(params.get("hub")), cue, block)
 
 
 __all__ = [

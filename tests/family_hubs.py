@@ -82,7 +82,8 @@ class Family:
 def _hub(name: str, family: str, running: coordinator.Coordinator) -> FastAPI:
     app = FastAPI(title=name)
     app.include_router(coordinator.router(
-        lambda: running, lambda: coordinator.identity(name, family, "1")))
+        lambda: running, lambda: coordinator.identity(name, family, "1"),
+        fire=running.fire))
     return app
 
 

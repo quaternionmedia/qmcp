@@ -78,7 +78,7 @@ all-providers = [
 [tool.uv.sources]
 vox = { path = "vendor/vox", editable = true }
 # hearth has no tag; its first moves this to a version.
-qm-hearth = { git = "https://github.com/quaternionmedia/hearth.git", rev = "2f00292ad5364e90794e29e184c17fb037f9d338" }
+qm-hearth = { git = "https://github.com/quaternionmedia/hearth.git", rev = "bbce230383969c6c33a1c9a8b3258e8c43836c4e" }
 
 [tool.uv]
 package = true

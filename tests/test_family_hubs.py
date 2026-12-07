@@ -17,7 +17,7 @@ from tests.family_hubs import SHAPES, standing
 
 pytestmark = pytest.mark.integration
 
-PINNED = "0.0.1"
+PINNED = "0.0.2"
 """The version of hearth's vector set these tests are held to."""
 
 CUE = {"number": "7", "name": "House to half", "fired_at": "2026-12-06T20:00:00+00:00"}
@@ -37,7 +37,7 @@ def test_the_pinned_hearth_replays_the_pinned_vector_set() -> None:
 def test_hearths_checker_passes_every_shape(family) -> None:
     # Mutation seen red: `_hub` built without `coordinator.router` -- the
     # checker reported the identity route answering 404 for every shape.
-    report = conformance.check_hub(family.url, pull=family.pull)
+    report = conformance.check_hub(family.url, pull=family.pull, fire=True)
 
     assert report.status == 0, [str(finding) for finding in report.findings]
     assert report.findings, "the checker asked nothing"

@@ -84,6 +84,9 @@ class Settings(BaseSettings):
     # is configured. Seconds a hub or a member has to answer one request.
     family_hubs: dict[str, str] = {}
     family_timeout: float = 10.0
+    # Seconds a person has to answer the consent `family_fire` asks on the
+    # human queue before it expires and nothing can be fired on it.
+    family_fire_consent_seconds: int = 600
 
     # The Agent Host Protocol host `--runtime ahp` connects to, as a WebSocket
     # address such as ws://127.0.0.1:8123. With none set the runtime runs nothing

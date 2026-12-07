@@ -5066,7 +5066,7 @@ wheels = [
 [[package]]
 name = "qm-hearth"
 version = "0.1.0.dev0"
-source = { git = "https://github.com/quaternionmedia/hearth.git?rev=2f00292ad5364e90794e29e184c17fb037f9d338#2f00292ad5364e90794e29e184c17fb037f9d338" }
+source = { git = "https://github.com/quaternionmedia/hearth.git?rev=bbce230383969c6c33a1c9a8b3258e8c43836c4e#bbce230383969c6c33a1c9a8b3258e8c43836c4e" }
 dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
@@ -5160,7 +5160,7 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.2.0" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=1.5.0" },
     { name = "pyttsx3", specifier = ">=2.90" },
-    { name = "qm-hearth", marker = "extra == 'dev'", git = "https://github.com/quaternionmedia/hearth.git?rev=2f00292ad5364e90794e29e184c17fb037f9d338" },
+    { name = "qm-hearth", marker = "extra == 'dev'", git = "https://github.com/quaternionmedia/hearth.git?rev=bbce230383969c6c33a1c9a8b3258e8c43836c4e" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.17.6" },
     { name = "sqlmodel", specifier = ">=0.0.31" },
     { name = "structlog", specifier = ">=25.1.0" },

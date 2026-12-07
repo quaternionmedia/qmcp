@@ -325,4 +325,4 @@ def test_the_server_publishes_the_family_tools():
         capture_output=True, text=True, timeout=120)
     assert asked.returncode == 0, asked.stderr
     names = {name for name in asked.stdout.split() if name.startswith("family_")}
-    assert names == {"family_identity", "family_deliveries", "family_member"}
+    assert names == {"family_identity", "family_deliveries", "family_member", "family_fire"}
