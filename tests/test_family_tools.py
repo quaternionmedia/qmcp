@@ -204,7 +204,8 @@ def test_a_member_is_read_as_the_hub_reaches_it(family):
 @pytest.mark.parametrize("shape", [shape for shape in SHAPES if shape != "hosted"])
 def test_reading_a_pull_member_is_not_its_delivery(shape, monkeypatch):
     """Mutation: ask the hub's `/family/members/<name>` -- red, the hub records
-    the tool's read as the member taking its action.
+    the tool's read as the member taking its action. Mutation: the action left
+    out of a delivery's facts -- red, what is waiting is not returned.
 
     The hosted hub has no pull member."""
     with standing(shape) as family:
@@ -219,6 +220,7 @@ def test_reading_a_pull_member_is_not_its_delivery(shape, monkeypatch):
 
     assert before == {"name": family.pull, "via": "pull", "last_delivery": None}
     assert waiting["last_delivery"]["cue"] == CUE
+    assert waiting["last_delivery"]["action"] == {"show": "act two"}
     assert waiting["last_delivery"]["done"] is False and waiting == again
     assert taken == {"cue": CUE, "action": {"show": "act two"}}
     assert after["last_delivery"]["done"] is True and after["last_delivery"]["status"] == 200

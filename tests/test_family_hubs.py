@@ -17,7 +17,7 @@ from tests.family_hubs import SHAPES, standing
 
 pytestmark = pytest.mark.integration
 
-PINNED = "0.0.2"
+PINNED = "0.0.3"
 """The version of hearth's vector set these tests are held to."""
 
 CUE = {"number": "7", "name": "House to half", "fired_at": "2026-12-06T20:00:00+00:00"}
