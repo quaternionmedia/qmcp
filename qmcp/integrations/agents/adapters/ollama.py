@@ -9,6 +9,10 @@ at most `MAX_STEPS` calls, each capped at `MAX_TOKENS` tokens and `TIMEOUT`
 seconds, and a timed-out call is retried once against a fresh load. The
 product is named here and in `qmcp.localmodel`, and nowhere else.
 
+Handed qmcp's tools (`Brief.tools`), it also offers the model the ones named
+in `OFFERED` that the server publishes, in the same one-object protocol, and
+makes each call through `POST /v1/tools/<tool>` naming the brief's door.
+
 `docs/integrations/voice.md`, *The local runtime*, explains the tool protocol, the bounds and the
 stall recovery.
 
@@ -44,6 +48,13 @@ READ_CHARS = 6_000
 LIST_ENTRIES = 200
 SEARCH_HITS = 40
 
+# The tools of qmcp the model is offered when the act hands them over. Each
+# reads; none of qmcp's tools that change anything is offered.
+OFFERED = ("family_identity", "family_deliveries", "family_member")
+
+LIST_SECONDS = 10.0
+CALL_SECONDS = 60.0
+
 # Never listed, read or searched: version control, environments, and the
 # dependency trees that would drown a search.
 SKIPPED = frozenset({".git", ".venv", "venv", "node_modules", "__pycache__", ".mypy_cache",
@@ -61,6 +72,14 @@ next message.
 
 Read before you answer. When you have read enough, answer in plain sentences, not JSON: \
 start with the answer, keep it short, and say only what the files you read support."""
+
+ALSO = """
+
+You can also ask qmcp, the server that keeps this project's record, in the same way: one \
+JSON object and nothing else. Each tool is shown with the fields it must be given; leave \
+out a field marked optional unless you know its value. A result that starts with \
+"refused" says what was wrong: correct the call and ask again. Its tools:
+"""
 
 AGAIN = ("You have already read that, and it has not changed. Answer now from what you"
          " have read, in plain sentences.")
@@ -165,6 +184,7 @@ def tool_call_in(message: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
     from the text: one JSON object, alone, optionally fenced, carrying `tool`
     (the protocol `SYSTEM` states) or `name` and `arguments` (the shape the
     model was trained to emit). Prose that merely contains braces is an answer.
+    A reply that carries `tool` keeps every other field as an argument.
     """
     for call in message.get("tool_calls") or []:
         function = call.get("function") or {}
@@ -184,12 +204,14 @@ def tool_call_in(message: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
         return None
     if not isinstance(document, dict):
         return None
-    name = document.get("tool") or document.get("name")
+    # Under `tool`, a `name` beside it is an argument: a tool of qmcp takes one.
+    key = "tool" if document.get("tool") else "name"
+    name = document.get(key)
     if not isinstance(name, str):
         return None
     arguments = document.get("arguments")
     if not isinstance(arguments, dict):
-        arguments = {k: v for k, v in document.items() if k not in ("tool", "name", "arguments")}
+        arguments = {k: v for k, v in document.items() if k not in (key, "arguments")}
     return name, arguments
 
 
@@ -224,6 +246,55 @@ def call_tool(root: Path, name: str, arguments: dict[str, Any]) -> str:
         return f"refused: {refusal}"
 
 
+def offered_by(server: httpx.Client, names: tuple[str, ...]) -> list[dict[str, Any]]:
+    """The definitions of the tools in `names` that the qmcp at `server`
+    publishes, in the order of `names`. A server that does not answer, or
+    answers something else, publishes none."""
+    try:
+        response = server.get("/v1/tools", timeout=LIST_SECONDS)
+        response.raise_for_status()
+        listed = response.json().get("tools") or []
+        published = {tool.get("name"): tool for tool in listed if isinstance(tool, dict)}
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return []
+    return [published[name] for name in names if name in published]
+
+
+def shape_of(tool: dict[str, Any]) -> str:
+    """One line of the prompt for a tool of qmcp: the object that calls it,
+    with a field per property its input requires, the properties it may be
+    given besides, and the first sentence of what it does."""
+    schema = tool.get("input_schema") or {}
+    required = [name for name in (schema.get("properties") or {})
+                if name in (schema.get("required") or [])]
+    optional = [name for name in (schema.get("properties") or {}) if name not in required]
+    about = " ".join(str(tool.get("description") or "").split()).split(". ")[0].rstrip(".")
+    may = f" Optional: {', '.join(optional)}." if optional else ""
+    call = json.dumps({"tool": tool["name"], **dict.fromkeys(required, "...")})
+    return f"  {call}  {about}.{may}"
+
+
+def ask_qmcp(server: httpx.Client, door: str, name: str,
+             arguments: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    """One call to a tool of qmcp: what goes back to the model, and the call
+    as the outcome's detail lists it. An error is an answer, not a failed run."""
+    try:
+        response = server.post(f"/v1/tools/{name}", json={"input": arguments, "door": door},
+                               timeout=CALL_SECONDS)
+        answered = response.json() if response.status_code == 200 else {
+            "error": f"qmcp answered {response.status_code} for {name}: {response.text[:300]}"}
+    except (httpx.HTTPError, ValueError) as exc:
+        answered = {"error": f"qmcp could not be asked for {name}: {exc}"}
+    made = {"tool": name, "invocation_id": answered.get("invocation_id"),
+            "error": answered.get("error")}
+    if answered.get("error"):
+        return f"refused: {answered['error']}", made
+    text = json.dumps(answered.get("result"), sort_keys=True)
+    if len(text) > READ_CHARS:
+        text = text[:READ_CHARS] + f"\n... (cut at {READ_CHARS} of {len(text)} characters)"
+    return text, made
+
+
 class Runtime:
     """The local model, reading the clone with tools that cannot write.
 
@@ -238,7 +309,8 @@ class Runtime:
                  client: httpx.Client | None = None,
                  clock: Callable[[], float] = time.monotonic,
                  max_steps: int = MAX_STEPS, recover_timeouts: bool = True,
-                 max_tokens: int = MAX_TOKENS, timeout: float = TIMEOUT) -> None:
+                 max_tokens: int = MAX_TOKENS, timeout: float = TIMEOUT,
+                 offered: tuple[str, ...] = OFFERED) -> None:
         self.endpoint = endpoint.rstrip("/")
         self.model = model
         self.client = client
@@ -247,6 +319,7 @@ class Runtime:
         self.recover_timeouts = recover_timeouts
         self.max_tokens = max_tokens
         self.timeout = timeout
+        self.offered = offered
         # Stalled calls recovered in the current run; reported in its detail.
         self.recovered = 0
 
@@ -292,9 +365,18 @@ class Runtime:
         if on_event:
             on_event("started", f"{self.model} at {self.endpoint}, with {len(brief.history)}"
                                 " earlier instruction(s) from qmcp's record")
-        messages: list[dict[str, Any]] = [{"role": "system", "content": SYSTEM},
+        # qmcp's tools, where the act handed them over and the server publishes
+        # one that is offered: asked through a client of this run's own.
+        server = (httpx.Client(base_url=brief.tools.url) if brief.tools and self.offered
+                  else None)
+        published = offered_by(server, self.offered) if server else []
+        of_qmcp = [tool["name"] for tool in published]
+        system = SYSTEM + (ALSO + "\n".join(shape_of(tool) for tool in published)
+                           if published else "")
+        messages: list[dict[str, Any]] = [{"role": "system", "content": system},
                                           {"role": "user", "content": brief.prompt()}]
         read: list[str] = []
+        made: list[dict[str, Any]] = []
         calls = 0
         nudged = False
         self.recovered = 0
@@ -328,8 +410,12 @@ class Runtime:
                 read.append(f"{name}({', '.join(f'{v}' for v in arguments.values())})")
                 if on_event:
                     on_event("output", read[-1])
-                messages.append({"role": "user", "content": f"Result of {read[-1]}:\n"
-                                                            f"{call_tool(brief.cwd, name, arguments)}"})
+                if server is not None and name in of_qmcp:
+                    result, call_made = ask_qmcp(server, brief.tools.door, name, arguments)
+                    made.append(call_made)
+                else:
+                    result = call_tool(brief.cwd, name, arguments)
+                messages.append({"role": "user", "content": f"Result of {read[-1]}:\n{result}"})
             else:
                 # The bound is spent, and what was read is still worth an
                 # answer: one more call, told that no read follows.
@@ -363,10 +449,16 @@ class Runtime:
         finally:
             if self.client is None:
                 client.close()
+            if server is not None:
+                server.close()
         elapsed = self.clock() - started
         if on_event:
             on_event("finished", str(code))
+        detail: dict[str, Any] = {"model": self.model, "endpoint": self.endpoint,
+                                  "model_calls": calls, "read": read, "nudged": nudged,
+                                  "repeats": repeats, "recovered": self.recovered}
+        if brief.tools is not None:
+            # What of qmcp's the model was offered, and each call it made of it.
+            detail.update(offered=of_qmcp, tool_calls=made)
         return AgentOutcome(text=text, exit_code=code, elapsed_seconds=elapsed, spent=0,
-                            detail={"model": self.model, "endpoint": self.endpoint,
-                                    "model_calls": calls, "read": read, "nudged": nudged,
-                                    "repeats": repeats, "recovered": self.recovered})
+                            detail=detail)

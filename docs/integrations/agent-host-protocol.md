@@ -103,6 +103,7 @@ no tool.
 | Runtime | What it does with the tools |
 |---|---|
 | `scripted` | Makes each call its instruction scripts, as below |
+| `local` | Offers the model the read tools qmcp publishes and makes each call the model asks for ([voice.md](voice.md), *The local runtime*) |
 | the others | Nothing: each has the tools its own adapter gives it |
 
 The `scripted` runtime reads a script out of the turn's text. Each line of the
