@@ -389,10 +389,40 @@ def _ask_consent(hub: HubConfig, cue: dict[str, Any], block: dict[str, Any]) -> 
             "expires_in_seconds": seconds}
 
 
+SPENT = "spent"
+"""The key of a consent's context that says a fire on it may have reached the
+hub, and why. A consent that holds it fires nothing more."""
+
+IN_FLIGHT = "a fire on it was sent to the hub and no outcome was recorded"
+
+
+def _spend(request_id: str, why: str | None) -> None:
+    """Write why the consent is spent into its request, or take that away."""
+    from qmcp.db.models import HumanRequest
+
+    with _rows()() as session:
+        request = session.get(HumanRequest, request_id)
+        context = dict(request.context or {})
+        if why is None:
+            context.pop(SPENT, None)
+        else:
+            context[SPENT] = why
+        request.context = context
+        session.add(request)
+        session.commit()
+
+
 def _fire_on_consent(request_id: str) -> dict[str, Any]:
     """Fire what the request holds, when the queue holds `approve` for it and
-    nothing was fired on it before. Any other state is returned and fires
-    nothing."""
+    no fire on it may have reached the hub before. Any other state is returned
+    and fires nothing.
+
+    A hub that refuses the fire, with a status in the four hundreds, fired
+    nothing, and the consent can be fired on again. A hub that did not answer,
+    or answered anything else that is not the fire's own answer, may have
+    fired: the consent is spent. It is marked spent before the request is sent
+    and unmarked on a refusal, so a call that ends between the two leaves it
+    spent."""
     from sqlmodel import select
 
     from qmcp.db.models import (
@@ -428,14 +458,27 @@ def _fire_on_consent(request_id: str) -> dict[str, Any]:
         return {**told, "status": "held", "answer": answer}
     if fired:
         raise FamilyError(f"{request_id} was fired on already; a consent fires once")
+    if context.get(SPENT):
+        raise FamilyError(f"{request_id} is spent: {context[SPENT]}. A new consent is "
+                          f"needed to fire again")
     hub = hub_named(context.get("hub"))
     if hub.url != context.get("url"):
         raise FamilyError(
             f"the {hub.name} hub was at {context.get('url')} when {request_id} was approved, "
             f"and the settings now name {hub.url}; nothing was fired")
-    answered = client(hub.name).post("/family/fire", {"cue": context.get("cue"),
-                                                      "family": context.get("family")})
-    answered = _expect(answered, dict, f"the {hub.name} hub", "/family/fire")
+    _spend(request_id, IN_FLIGHT)
+    try:
+        answered = client(hub.name).post("/family/fire", {"cue": context.get("cue"),
+                                                          "family": context.get("family")})
+        answered = _expect(answered, dict, f"the {hub.name} hub", "/family/fire")
+    except FamilyError as failed:
+        if failed.status is not None and 400 <= failed.status < 500:
+            _spend(request_id, None)  # the hub refused, so nothing fired
+            raise
+        _spend(request_id, f"the fire may have reached the hub ({failed})")
+        raise FamilyError(f"{failed}. The fire may have reached the hub, so {request_id} is "
+                          f"spent and a new consent is needed to fire again",
+                          status=failed.status, detail=failed.detail) from failed
     return {**told, "status": "fired", "named": answered.get("named")}
 
 
@@ -448,7 +491,8 @@ def _fire_on_consent(request_id: str) -> dict[str, Any]:
         "returns `waiting` until a person answers, `held` if they did not approve, `expired` "
         "if nobody answered in time, and `fired` with the members the block named once "
         "they approved. `family` maps each member's name to the action it is handed. A "
-        "consent fires once, and fires what it was asked for."
+        "consent fires once, and fires what it was asked for. A fire the hub refuses "
+        "leaves the consent to be fired on again; one the hub does not answer spends it."
     ),
     input_schema={
         "type": "object",

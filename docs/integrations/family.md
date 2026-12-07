@@ -71,7 +71,12 @@ loopback only. So a hub is fired by a qmcp on the hub's machine, at a
 loopback address; one on another machine is refused 403, which the tool
 raises as its error. What is sent is the cue and the block
 the request holds: a `cue` or `family` given with a `request_id` is not read.
-A consent fires once, and a second fire on it is an error. `fired` says the
+A consent fires once, and a second fire on it is an error. A fire the hub
+refuses, with a status in the four hundreds, fired nothing, and the same
+consent can be fired on again. A fire the hub does not answer, or answers with
+a server error or with something that is not the fire's answer, may have
+reached it: the consent is spent, the error says so, and firing again takes a
+new ask. `fired` says the
 hub took the cue; how each delivery went is read with `family_deliveries`.
 
 A fire is refused, and nothing is sent, when the request is not one
@@ -97,6 +102,7 @@ invocation's error.
 | The hub or its exemplar refuses the cue | its status and its own `detail` |
 | `request_id` names no consent `family_fire` asked | the id, and that it is not one |
 | The consent was fired on before | the id, and that a consent fires once |
+| An earlier fire on the consent may have reached the hub | the id, that it is spent, and what the hub did |
 
 ## Testing
 
