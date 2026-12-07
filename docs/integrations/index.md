@@ -97,6 +97,20 @@ tool reads.
 **Status**: Tested against a stand-in holding an apothecary's own answers; a
 running apothecary is checked by hand.
 
+### [Family hubs](family.md)
+
+Reads a family's hub over the routes `family/1` gives every hub. Provides:
+- `family_identity`: what a hub says it is
+- `family_deliveries`: a hub's members, and what became of each recent delivery
+- `family_member`: one member, with its state or the action the hub holds for
+  it
+
+Configured by `QMCP_FAMILY_HUBS`, which names each hub; imports nothing from
+hearth. Every tool reads.
+
+**Status**: Tested against a hub in each shape one takes, built from hearth's
+coordinator; a running hub is checked by hand.
+
 ### [Agent Host Protocol](agent-host-protocol.md)
 
 Speaks the Agent Host Protocol on both sides. Provides:

@@ -78,6 +78,13 @@ class Settings(BaseSettings):
     apothecary_url: str | None = None
     apothecary_timeout: float = 10.0
 
+    # The family hubs the `family_*` tools read (docs/integrations/family.md): a
+    # name of the operator's choosing for each hub, and where it answers, as a
+    # JSON object in `QMCP_FAMILY_HUBS`. With none the tools answer that no hub
+    # is configured. Seconds a hub or a member has to answer one request.
+    family_hubs: dict[str, str] = {}
+    family_timeout: float = 10.0
+
     # The Agent Host Protocol host `--runtime ahp` connects to, as a WebSocket
     # address such as ws://127.0.0.1:8123. With none set the runtime runs nothing
     # and says what to set.

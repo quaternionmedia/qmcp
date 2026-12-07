@@ -251,6 +251,17 @@ writes.
 
 ---
 
+## Family Tools
+
+`family_identity`, `family_deliveries` and `family_member` read a family's
+hub over the routes `family/1` gives every hub;
+[integrations/family.md](integrations/family.md) is their reference.
+
+Each call is a GET to a hub named in `QMCP_FAMILY_HUBS`, made inline with a
+short timeout. No tool writes.
+
+---
+
 ## What Tools Must NOT Do
 
 - ❌ Call other tools
