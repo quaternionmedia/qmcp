@@ -9,7 +9,9 @@ Every tool here reads. None fires a cue or hands a member an action.
 
 Nothing from hearth, which holds the contract, is imported; every call is an
 HTTP GET. `family_member` makes one request past the hub: a member the hub
-pushes to is asked for its state at the address the hub holds for it. The
+pushes to is asked for its state at the address the hub holds for it. No tool
+asks a hub's `/family/members/<name>`: that route is the pull member's own,
+and a read of it is recorded as the member taking its action. The
 contract's routes ask for no account, so the tools send none. A request a hub
 refuses raises `FamilyError` carrying the hub's own words, which the server
 records as the invocation's error. Between calls the tools keep one thing: an
@@ -21,7 +23,6 @@ from __future__ import annotations
 import threading
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import quote
 
 import httpx
 
@@ -284,9 +285,9 @@ def family_deliveries(params: dict[str, Any]) -> dict[str, Any]:
     description=(
         "One member of a family, by its name in the hub: how the hub reaches it, the last "
         "delivery that named it, and what it holds now. For a member the hub pushes to, "
-        "`state` is the member's own state and `identity` what it says it is. For a member "
-        "that reads from the hub, `waiting` is the cue and action the hub holds for it. A "
-        "member that lives in the hub publishes no state."
+        "`state` is the member's own state and `identity` what it says it is. A member that "
+        "reads from the hub, or lives in it, publishes no state: `last_delivery` says "
+        "whether it has taken its last action, in `done`."
     ),
     input_schema={
         "type": "object",
@@ -316,10 +317,7 @@ def family_member(params: dict[str, Any]) -> dict[str, Any]:
         "via": entry.get("via"),
         "last_delivery": delivery_row(named[-1]) if named else None,
     }
-    if view["via"] == "pull":
-        path = f"/family/members/{quote(name, safe='')}"
-        view["waiting"] = _expect(asked.get(path), dict, f"the {asked.config.name} hub", path)
-    elif view["via"] == "push":
+    if view["via"] == "push":
         view["identity"] = entry.get("identity")
         view["state"], view["state_error"] = None, None
         try:

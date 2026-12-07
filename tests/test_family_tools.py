@@ -202,25 +202,26 @@ def test_a_member_is_read_as_the_hub_reaches_it(family):
 
 @pytest.mark.integration
 @pytest.mark.parametrize("shape", [shape for shape in SHAPES if shape != "hosted"])
-def test_a_pull_member_is_read_with_what_the_hub_holds_for_it(shape, monkeypatch):
-    """Mutation: read a pull member as a push member -- red, `waiting` is absent.
+def test_reading_a_pull_member_is_not_its_delivery(shape, monkeypatch):
+    """Mutation: ask the hub's `/family/members/<name>` -- red, the hub records
+    the tool's read as the member taking its action.
 
     The hosted hub has no pull member."""
     with standing(shape) as family:
         monkeypatch.setattr(qmcp.config, "get_settings",
                             lambda: settings(family_hubs={"stage": family.url}))
-        _a_pull_member_is_read(family)
+        before = family_tools.family_member({"name": family.pull})
+        family.fire(CUE, {family.pull: {"show": "act two"}})
+        waiting = family_tools.family_member({"name": family.pull})
+        again = family_tools.family_member({"name": family.pull})
+        taken = httpx.get(f"{family.url}/family/members/{family.pull}").json()
+        after = family_tools.family_member({"name": family.pull})
 
-
-def _a_pull_member_is_read(family) -> None:
-    before = family_tools.family_member({"name": family.pull})
-    family.fire(CUE, {family.pull: {"show": "act two"}})
-    after = family_tools.family_member({"name": family.pull})
-
-    assert before["via"] == "pull" and before["last_delivery"] is None
-    assert before["waiting"] == {"cue": None, "action": None}
-    assert after["waiting"] == {"cue": CUE, "action": {"show": "act two"}}
-    assert after["last_delivery"]["via"] == "pull"
+    assert before == {"name": family.pull, "via": "pull", "last_delivery": None}
+    assert waiting["last_delivery"]["cue"] == CUE
+    assert waiting["last_delivery"]["done"] is False and waiting == again
+    assert taken == {"cue": CUE, "action": {"show": "act two"}}
+    assert after["last_delivery"]["done"] is True and after["last_delivery"]["status"] == 200
 
 
 @pytest.mark.integration
@@ -248,12 +249,6 @@ def test_a_refusal_carries_the_hubs_status_and_its_own_words(fake):
                                           "the show is closed") as raised:
         family_tools.family_identity({})
     assert raised.value.status == 503 and raised.value.detail == "the show is closed"
-
-
-def test_a_pull_read_the_hub_refuses_is_the_tools_error(fake):
-    fake.route(f"{URL}/family/", INDEX)
-    with pytest.raises(FamilyError, match=r"refused GET /family/members/page \(404\)"):
-        family_tools.family_member({"name": "page"})
 
 
 def test_an_answer_that_is_not_a_hubs_says_what_was_answered(fake):
@@ -305,16 +300,16 @@ def test_the_tools_send_nothing_but_gets(fake):
     """Every tool, run once: each request the stand-in saw is a GET."""
     fake.route(f"{URL}/family/identity", {"hub": "stage-hub", "family": "show-control"})
     fake.route(f"{URL}/family/", INDEX)
-    fake.route(f"{URL}/family/members/page", {"cue": None, "action": None})
     fake.route(f"{MEMBER_URL}/family/state", {"member": "counter", "state": {}})
     family_tools.family_identity({})
     family_tools.family_deliveries({})
     family_tools.family_member({"name": "counter"})
     family_tools.family_member({"name": "page"})
 
-    assert len(fake.requests) == 6
+    assert len(fake.requests) == 5
     assert {request.method for request in fake.requests} == {"GET"}
     assert not any(request.content for request in fake.requests)
+    assert not any("/family/members/" in request.url.path for request in fake.requests)
 
 
 def test_the_server_publishes_the_family_tools():
