@@ -158,6 +158,99 @@ def test_only_a_consent_family_fire_asked_can_be_fired_on(stage) -> None:
         assert audit(hub) == []
 
 
+@contextlib.contextmanager
+def moody(tmp_path, monkeypatch, moods: list[str]):
+    """A hub whose exemplar's fire does what the next of `moods` says: `refuse`
+    the cue, `break`, or `fire`. Yields its coordinator, a qmcp's URL and the
+    cues its fire was called with."""
+    from fastapi import FastAPI
+    from hearth import coordinator, testing
+
+    running = coordinator.Coordinator(pull=["page"])
+    called: list[dict] = []
+
+    def fire(cue: dict, block: dict) -> list[str]:
+        called.append(cue)
+        mood = moods.pop(0)
+        if mood == "refuse":
+            raise coordinator.NotFired("not while the house is open")
+        if mood == "break":
+            raise RuntimeError("the exemplar fell over")
+        return running.fire(cue, block)
+
+    app = FastAPI()
+    app.include_router(coordinator.router(
+        lambda: running, lambda: coordinator.identity("moody-hub", "show-control", "1"),
+        fire=fire))
+    try:
+        with testing.serving(app) as hub_url:
+            monkeypatch.setenv("QMCP_FAMILY_HUBS", json.dumps({"stage": hub_url}))
+            monkeypatch.setattr(family_tools, "_clients", {})
+            with throwaway_server(tmp_path / "queue.db") as url:
+                yield running, url, called
+    finally:
+        running.close()
+
+
+def test_a_fire_the_hub_refused_leaves_the_consent_to_be_fired_on_again(tmp_path,
+                                                                        monkeypatch) -> None:
+    """Mutation seen red: a refusal spending the consent -- the second fire
+    was an error and the hub's audit stayed empty."""
+    with moody(tmp_path, monkeypatch, ["refuse", "fire"]) as (running, url, called):
+        asked = call("http", url, {"cue": CUE, "family": {"page": {"show": "act two"}}})
+        answer(url, asked["request_id"], "approve")
+        refused = call("http", url, {"request_id": asked["request_id"]})
+        fired = call("http", url, {"request_id": asked["request_id"]})
+        again = call("http", url, {"request_id": asked["request_id"]})
+
+        assert "(422)" in refused["error"] and "not while the house is open" in refused["error"]
+        assert "spent" not in refused["error"]
+        assert fired["status"] == "fired" and fired["named"] == ["page"]
+        assert "fired on already" in again["error"]
+        assert len(called) == 2 and len(running.snapshot()["last"]) == 1
+
+
+def test_a_fire_the_hub_broke_on_spends_the_consent(tmp_path, monkeypatch) -> None:
+    """Mutation seen red: a server error leaving the consent unspent -- the
+    exemplar's fire was called a second time on one approval."""
+    with moody(tmp_path, monkeypatch, ["break", "fire"]) as (running, url, called):
+        asked = call("http", url, {"cue": CUE, "family": {"page": {"show": "act two"}}})
+        answer(url, asked["request_id"], "approve")
+        broke = call("http", url, {"request_id": asked["request_id"]})
+        again = call("http", url, {"request_id": asked["request_id"]})
+
+        assert "(500)" in broke["error"] and "is spent" in broke["error"]
+        assert "is spent" in again["error"] and "new consent" in again["error"]
+        assert len(called) == 1 and running.snapshot()["last"] == []
+
+
+def test_a_fire_the_hub_did_not_answer_spends_the_consent(tmp_path, monkeypatch) -> None:
+    """Mutation seen red: a fire with no answer leaving no mark on the consent
+    -- the second call asked the hub again, and would have fired one that had
+    come back. The mark made before the request is sent, for a call that ends
+    before any answer, is held by no test."""
+    with stage_gone(tmp_path, monkeypatch) as url:
+        asked = call("http", url, FIRE)
+        answer(url, asked["request_id"], "approve")
+        gone = call("http", url, {"request_id": asked["request_id"]})
+        again = call("http", url, {"request_id": asked["request_id"]})
+
+    assert "could not be reached" in gone["error"] and "is spent" in gone["error"]
+    assert again["error"].split(": ", 1)[1].startswith(f"{asked['request_id']} is spent: ")
+
+
+@contextlib.contextmanager
+def stage_gone(tmp_path, monkeypatch):
+    """A qmcp whose settings name a hub at an address nothing answers at."""
+    from hearth import testing
+
+    monkeypatch.setenv("QMCP_FAMILY_HUBS",
+                       json.dumps({"stage": f"http://127.0.0.1:{testing.free_port()}"}))
+    monkeypatch.setattr(family_tools, "_clients", {})
+    with throwaway_server(tmp_path / "queue.db") as url:
+        yield url
+
+
 def test_a_hub_that_serves_no_fire_route_refuses_in_its_own_words(tmp_path, monkeypatch) -> None:
     """Mutation seen red: a refused fire returned as `fired` -- the tool said
     a hub fired that had answered 404."""
