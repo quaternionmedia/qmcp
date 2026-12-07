@@ -66,7 +66,7 @@ as one.
 | For | Stand-in | Held to |
 |---|---|---|
 | a speech engine | vox's deterministic engine (`vendor/vox/vox/engine.py`), on port 0 | vox's engine contract; it proves the wire, not transcription |
-| an agent runtime | `qmcp.integrations.agents.scripted` | the runtime contract; spends nothing |
+| an agent runtime | `qmcp.integrations.agents.scripted`; an instruction's `call <tool> <JSON>` lines are its script of tool calls | the runtime contract; spends nothing |
 | alfred | `tests/alfred_stub.py`, behind `httpx.MockTransport`, or on a socket | `tests/alfred_health.json`, `alfred_captions.json` and `alfred_refusals.json`, copied from alfred |
 | apothecary | a stand-in in `tests/test_apothecary_tools.py`, behind `httpx.MockTransport` | `tests/apothecary_answers.json`, an apothecary's own answers |
 | a family's hub | `tests/family_hubs.py`: hearth's coordinator and members on loopback sockets, as a hub that hosts its members, one with a push and a pull member beside it, and one fired on a beat | `hearth.conformance.check_hub`, at the hearth commit `pyproject.toml` pins (`tests/test_family_hubs.py`) |

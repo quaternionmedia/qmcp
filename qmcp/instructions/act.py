@@ -30,10 +30,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from qmcp.db.models import Instruction, InstructionStatus
+from qmcp.db.models import (
+    Instruction,
+    InstructionSource,
+    InstructionStatus,
+    InvocationDoor,
+)
 from qmcp.instructions.answered import consent, named
 from qmcp.instructions.continuity import history, last_clone
-from qmcp.integrations.agents import AgentOutcome, AgentRuntime, Brief, OnEvent
+from qmcp.integrations.agents import AgentOutcome, AgentRuntime, Brief, OnEvent, ToolsAt
 from qmcp.spend import Budget, declare, unknown
 
 Rows = Callable[[], Any]
@@ -200,6 +205,22 @@ def _is_pending(client: Any, request_id: str) -> bool:
         offset += PAGE
 
 
+def tools_for(client: Any, source: Any) -> ToolsAt | None:
+    """qmcp's tools, as the act of an instruction that arrived by `source` hands
+    them to its runtime: the server the queue's client reaches, or None for a
+    client that names no server. A call the runtime makes names the door
+    `protocol` when the instruction is a turn of the Agent Host Protocol, and
+    `http` otherwise.
+    """
+    url = getattr(client, "base_url", None)
+    if not url:
+        return None
+    arrived = getattr(source, "value", source)
+    door = (InvocationDoor.PROTOCOL if arrived == InstructionSource.PROTOCOL.value
+            else InvocationDoor.HTTP)
+    return ToolsAt(url=str(url), door=door.value)
+
+
 def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: Any,
         cwd: str | Path | None = None, cwd_rule: str = RULE_CWD,
         rows: Rows | None = None, stt: Any = None, tts: Any = None,
@@ -233,6 +254,7 @@ def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: A
         if row is None:
             raise NoSuchInstruction(f"Instruction '{instruction_id}' not found")
         text, project, status = row.text, row.project, row.status.value
+        tools = tools_for(client, row.source)
         given = consent(row)
 
     # --- the clone -----------------------------------------------------------
@@ -271,6 +293,7 @@ def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: A
     if given is not None:
         # --- the answer already given ---------------------------------------------
         return _on_the_answer(given, runtime, budget, rows=rows, client=client, clone=clone,
+                              tools=tools,
                               instruction_id=instruction_id, text=text, project=project,
                               status=status, turns=turns, carried=carried, declared=declared,
                               reached=reached, on_event=on_event)
@@ -334,13 +357,15 @@ def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: A
                      why=(f"the consent was answered {answer!r}; nothing ran" if answer
                           else "nobody answered the consent before it expired; nothing ran"))
 
-    return _run(runtime, budget, rows=rows, clone=clone, instruction_id=instruction_id,
+    return _run(runtime, budget, rows=rows, clone=clone, tools=tools,
+                instruction_id=instruction_id,
                 text=text, project=project, turns=turns, carried=carried, reached=reached,
                 request_id=request_id, answer=answer, on_event=on_event)
 
 
 def _on_the_answer(given: dict[str, Any], runtime: AgentRuntime, budget: Budget, *, rows: Rows,
-                   client: Any, clone: Clone, instruction_id: str, text: str,
+                   client: Any, clone: Clone, tools: ToolsAt | None, instruction_id: str,
+                   text: str,
                    project: str | None, status: str, turns: Any, carried: tuple[str, ...],
                    declared: dict[str, Any], reached: list[str],
                    on_event: OnEvent | None) -> Acted:
@@ -372,12 +397,14 @@ def _on_the_answer(given: dict[str, Any], runtime: AgentRuntime, budget: Budget,
     _update(rows, instruction_id, runtime=getattr(runtime, "name", type(runtime).__name__),
             cwd=str(clone.cwd), declared=declared,
             detail={"clone": clone.detail(), "continuity": list(carried)})
-    return _run(runtime, budget, rows=rows, clone=clone, instruction_id=instruction_id,
+    return _run(runtime, budget, rows=rows, clone=clone, tools=tools,
+                instruction_id=instruction_id,
                 text=text, project=project, turns=turns, carried=carried, reached=reached,
                 request_id=request_id, answer=answer, on_event=on_event)
 
 
 def _run(runtime: AgentRuntime, budget: Budget, *, rows: Rows, clone: Clone,
+         tools: ToolsAt | None,
          instruction_id: str, text: str, project: str | None, turns: Any,
          carried: tuple[str, ...], reached: list[str], request_id: str, answer: str,
          on_event: OnEvent | None) -> Acted:
@@ -388,7 +415,7 @@ def _run(runtime: AgentRuntime, budget: Budget, *, rows: Rows, clone: Clone,
     _update(rows, instruction_id, status=InstructionStatus.ACTING)
     if on_event:
         on_event("acting", str(clone.cwd))
-    brief = Brief(instruction=text, cwd=clone.cwd, project=project, history=turns)
+    brief = Brief(instruction=text, cwd=clone.cwd, project=project, history=turns, tools=tools)
     try:
         outcome = runtime.run(brief, on_event=on_event)
     except Exception as exc:  # noqa: BLE001 -- a runtime that raised is a failed run, recorded

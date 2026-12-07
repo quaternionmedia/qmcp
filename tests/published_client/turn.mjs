@@ -1,7 +1,7 @@
 // One turn on an Agent Host Protocol host, driven by the protocol's published
 // TypeScript client, `@microsoft/agent-host-protocol`.
 //
-//   node turn.mjs <ws url> <working directory uri> <provider> <answer>
+//   node turn.mjs <ws url> <working directory uri> <provider> <answer> [text]
 //
 // The client negotiates its own version, creates a session and a chat, starts
 // a turn, and answers the turn's input request with <answer>. Every action
@@ -23,7 +23,7 @@ const types = await import('@microsoft/agent-host-protocol');
 const { AhpClient, AhpStateMirror } = await import('@microsoft/agent-host-protocol/client');
 const { WebSocketTransport } = await import('@microsoft/agent-host-protocol/ws');
 
-const [url, cwd, provider, answer] = process.argv.slice(2);
+const [url, cwd, provider, answer, text = 'Say what qmcp is.'] = process.argv.slice(2);
 const TURN_MS = 120000;
 
 // Key order and absent-versus-undefined are not differences of state.
@@ -106,7 +106,7 @@ chatState = (await client.subscribe(chat)).result.snapshot?.state;
 client.dispatch(chat, {
   type: 'chat/turnStarted', turnId: crypto.randomUUID(),
   startedAt: new Date().toISOString(),
-  message: { text: 'Say what qmcp is.', origin: { kind: 'user' } },
+  message: { text, origin: { kind: 'user' } },
 });
 
 const timer = new Promise(resolve => setTimeout(resolve, TURN_MS, 'timeout'));
