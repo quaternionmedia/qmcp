@@ -8,13 +8,13 @@ dependencies = [
     "aiosqlite>=0.22.1",
     "alembic>=1.20.1",
     "click>=8.5.1",
-    "fastapi[standard]>=0.165.0",
-    "httpx>=0.27.0",
-    "pydantic-settings>=2.16.3",
+    "fastapi[standard]>=0.165.1",
+    "httpx>=0.29.0",
+    "pydantic-settings>=2.16.4",
     "pytest>=9.2.0",
     "sqlmodel>=0.0.31",
     "structlog>=25.1.0",
-    "uvicorn>=0.54.0",
+    "uvicorn>=0.55.0",
     # The voice seam is a default, not an extra: answering the HITL queue by
     # speech is this server's main human path, and a plain `uv sync` removes
     # an extra it was not asked for.
@@ -36,22 +36,22 @@ dev = [
 ]
 flows = [
     "metaflow>=2.19.41",
-    "pydantic-ai>=2.71.0",
-    "openai>=3.56.0",
+    "pydantic-ai>=2.79.0",
+    "openai>=3.63.0",
 ]
 # PydanticAI integration - core agent framework
 # Note: pydantic-ai bundles provider SDKs, install provider packages separately if needed
 pydantic-ai = [
-    "pydantic-ai>=2.71.0",
+    "pydantic-ai>=2.79.0",
 ]
 # Provider SDKs for model support
 anthropic = [
-    "pydantic-ai>=2.71.0",
-    "anthropic>=2.11.0",
+    "pydantic-ai>=2.79.0",
+    "anthropic>=2.17.0",
 ]
 openai = [
-    "pydantic-ai>=2.71.0",
-    "openai>=3.56.0",
+    "pydantic-ai>=2.79.0",
+    "openai>=3.63.0",
 ]
 # The meta-MCP server in qmcp_mcp.py, which exposes this repo over MCP.
 # Capped below 2.0: qmcp_mcp.py imports mcp.server.fastmcp.FastMCP, and 2.x
@@ -62,12 +62,12 @@ mcp = [
 # The WebSocket transport of `--runtime ahp` (qmcp/integrations/agents/adapters/ahp.py),
 # imported only when that runtime connects.
 ahp = [
-    "websockets>=15.0",
+    "websockets>=17.4",
 ]
 all-providers = [
-    "pydantic-ai>=2.71.0",
-    "anthropic>=2.11.0",
-    "openai>=3.56.0",
+    "pydantic-ai>=2.79.0",
+    "anthropic>=2.17.0",
+    "openai>=3.63.0",
     "google-generativeai>=0.8.0",
 ]
 # Voice HITL: answer human-approval requests by voice (see qmcp/integrations/voice).
