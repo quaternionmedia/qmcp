@@ -482,17 +482,20 @@ reading anything is sent back once to read, and one that asks for a read it
 already made is told so and asked to answer. Sampling is at temperature zero,
 so a run can be repeated, and what was read is kept in the outcome's `detail`.
 
-Where the act hands it qmcp's tools, the model is also offered the ones
-`OFFERED` names that the server publishes: `family_identity`,
-`family_deliveries` and `family_member` ([family.md](family.md)). Each is a
+Where the act hands it qmcp's tools, the model is also offered every tool the
+server publishes with `reads_only` ([tools.md](../tools.md)): the alfred,
+apothecary and family tools that list or look something up. A tool whose
+service the settings do not name is offered all the same, and answers with
+its error. Each is a
 line of the prompt, built from the tool's published description and input
 schema, and a call is the same one JSON object. The runtime makes it at
 `POST /v1/tools/{name}`, naming the door the act was handed, so it is an
 invocation row like any other; the result goes back to the model as JSON, and
 a tool's error goes back as a refusal the model can read. The outcome's
-`detail` lists what was offered and each call made. No tool of qmcp that
-changes anything is offered, `family_fire` included, and a name that is not
-offered is refused without a request. A server that does not list its tools
+`detail` lists what was offered and each call made. A tool published without
+the mark is not offered, `family_fire` included, and a name that is not
+offered is refused without a request. The prompt grows by a line for each
+tool offered, into the same window the model reads files in. A server that does not list its tools
 offers none, and the run reads the clone as it would alone.
 
 What this cannot do is make the model ask well. Whether it picks the tool

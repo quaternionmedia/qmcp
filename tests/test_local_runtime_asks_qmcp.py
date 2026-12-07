@@ -51,6 +51,12 @@ def _brief(work, url, door="protocol"):
 def test_the_model_is_offered_the_read_tools_qmcp_publishes_and_no_other(stage) -> None:
     """Mutation seen red: every published tool offered -- the prompt named
     `family_fire` and `echo`."""
+    from qmcp.tools import tool_registry
+
+    reads = [tool.name for tool in tool_registry.list_tools() if tool.reads_only]
+    writes = [tool.name for tool in tool_registry.list_tools() if not tool.reads_only]
+    assert {"family_identity", "family_deliveries", "family_member"} <= set(reads)
+    assert {"family_fire", "echo", "alfred_render_enqueue"} <= set(writes)
     _, url, work = stage
     service = _Service({"content": "done"}, {"content": "done"})
 
@@ -58,12 +64,13 @@ def test_the_model_is_offered_the_read_tools_qmcp_publishes_and_no_other(stage) 
 
     system = service.requests[0]["messages"][0]["content"]
     assert system.startswith(ollama.SYSTEM + ollama.ALSO)
-    for name in ollama.OFFERED:
+    for name in reads:
         assert f'"tool": "{name}"' in system
+    for name in writes:
+        assert f'"tool": "{name}"' not in system
     assert '{"tool": "family_member", "name": "..."}' in system
     assert '{"tool": "family_identity"}' in system and "Optional: hub, member." in system
-    assert "family_fire" not in system and '"tool": "echo"' not in system
-    assert outcome.detail["offered"] == list(ollama.OFFERED)
+    assert outcome.detail["offered"] == reads
     assert outcome.detail["tool_calls"] == [] and _rows(url) == []
 
 
@@ -148,6 +155,20 @@ def test_a_qmcp_that_does_not_answer_offers_nothing_and_the_files_are_still_read
     assert service.requests[0]["messages"][0]["content"] == ollama.SYSTEM
     assert outcome.exit_code == 0 and outcome.text == "It is a show."
     assert outcome.detail["offered"] == [] and outcome.detail["tool_calls"] == []
+
+
+def test_a_runtime_given_names_offers_the_read_tools_among_them_and_no_other(stage) -> None:
+    """Mutation seen red: the names widening what is offered -- a runtime
+    given `family_fire` offered it."""
+    _, url, work = stage
+    service = _Service({"content": "done"}, {"content": "done"})
+
+    outcome = ollama.Runtime(client=service.client(),
+                             offered=("family_member", "family_fire", "echo")).run(
+        _brief(work, url))
+
+    assert outcome.detail["offered"] == ["family_member"]
+    assert "family_fire" not in service.requests[0]["messages"][0]["content"]
 
 
 def test_a_runtime_that_offers_none_asks_qmcp_for_nothing(stage) -> None:

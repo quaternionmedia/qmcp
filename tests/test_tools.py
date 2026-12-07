@@ -80,6 +80,17 @@ class TestToolRegistry:
         registry = ToolRegistry()
         assert registry.get("nonexistent") is None
 
+    def test_a_tool_is_published_as_reading_only_when_its_registration_says_so(self):
+        """Mutation seen red: the mark dropped from the definition -- every
+        tool was published as not declared."""
+        registry = ToolRegistry()
+        registry.register("looks", "Reads a thing", reads_only=True)(lambda params: None)
+        registry.register("changes", "Changes a thing")(lambda params: None)
+
+        published = {d.name: d.reads_only for d in registry.list_definitions()}
+
+        assert published == {"looks": True, "changes": False}
+
     def test_list_definitions(self):
         """Test listing tool definitions for discovery."""
         registry = ToolRegistry()

@@ -287,6 +287,7 @@ def job_row(job: dict[str, Any]) -> dict[str, Any]:
 
 @tool_registry.register(
     name="apothecary_parts",
+    reads_only=True,
     description=(
         "List the parts in the workshop's parts library: each one's name, what it is, "
         "its category and its tags. `search` narrows the list to the parts that carry any "
@@ -320,6 +321,7 @@ def apothecary_parts(params: dict[str, Any]) -> dict[str, Any]:
 
 @tool_registry.register(
     name="apothecary_part",
+    reads_only=True,
     description=(
         "One part of the workshop's parts library, by name: what it is, its category and "
         "tags, its size in millimetres, the parameters it takes at their own values, what "
@@ -342,6 +344,7 @@ def apothecary_part(params: dict[str, Any]) -> dict[str, Any]:
 
 @tool_registry.register(
     name="apothecary_sites",
+    reads_only=True,
     description="List the names of the sites apothecary holds: a workshop, a room, a library.",
     input_schema={"type": "object", "properties": {}},
 )
@@ -351,6 +354,7 @@ def apothecary_sites(params: dict[str, Any]) -> list[str]:
 
 @tool_registry.register(
     name="apothecary_site",
+    reads_only=True,
     description=(
         "One site, by name: whether it is valid, what breaks its rules, and each structure "
         "in it -- a bench, a printer, a router -- with its material, its status, its build "
@@ -373,6 +377,7 @@ def apothecary_site(params: dict[str, Any]) -> dict[str, Any]:
 
 @tool_registry.register(
     name="apothecary_jobs",
+    reads_only=True,
     description=(
         "List the jobs machines ran or are running, the running ones first, then the "
         "newest: each one's id, kind, machine, site, part, file, when it started and "
@@ -395,6 +400,7 @@ def apothecary_jobs(params: dict[str, Any]) -> list[dict[str, Any]]:
 
 @tool_registry.register(
     name="apothecary_job",
+    reads_only=True,
     description=(
         "One job, by id: what apothecary_jobs lists for it, and the last lines of what "
         "its machine said."
@@ -419,6 +425,7 @@ def apothecary_job(params: dict[str, Any]) -> dict[str, Any]:
 
 @tool_registry.register(
     name="apothecary_health",
+    reads_only=True,
     description="Whether apothecary answers, and the version it says it is.",
     input_schema={"type": "object", "properties": {}},
 )
