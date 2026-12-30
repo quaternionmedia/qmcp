@@ -167,5 +167,26 @@
  },
  "/health": {
   "status": "healthy"
+ },
+ "/docs/acme/kite?gust speed": {
+  "project_name": "acme/kite",
+  "level": "technical",
+  "sections": [],
+  "total_sections": 0,
+  "query_time_ms": 1.38
+ },
+ "/docs/acme/kite?speed": {
+  "project_name": "acme/kite",
+  "level": "technical",
+  "sections": [],
+  "total_sections": 0,
+  "query_time_ms": 1.26
+ },
+ "/docs/acme/kite?is gust": {
+  "project_name": "acme/kite",
+  "level": "technical",
+  "sections": [],
+  "total_sections": 0,
+  "query_time_ms": 1.9
  }
 }

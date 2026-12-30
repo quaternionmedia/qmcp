@@ -12,6 +12,8 @@ each answer about a project carries `synced_at`.
 
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import Callable
 from typing import Any
 
 from qmcp.tools.reader import AppReader, segment, telling, the_one
@@ -25,6 +27,11 @@ SECTIONS = 5
 """The most sections a search returns with their text."""
 
 SECTION_CHARS = 1_200
+SEARCH_WORDS = 5
+"""The most words of a phrase that are looked for one at a time."""
+
+SHORTEST_WORD = 3
+
 DEPENDENCIES = 40
 
 NAME = {"type": "string",
@@ -43,7 +50,8 @@ def _path(route: str, params: dict[str, Any]) -> str:
     description=(
         "List the projects dossier tracks: each one's name, what it is, its main language, when "
         "dossier last synced it, and whether it is archived or a fork. `search` keeps the ones "
-        "whose name, description or language carries any of its words."
+        "whose name, description or language carries any of its words, or that are archived or "
+        "forks when it says so."
     ),
     input_schema={"type": "object", "properties": {
         "search": {"type": "string", "description": "Words to look for, such as python or kite"}}},
@@ -55,8 +63,12 @@ def dossier_projects(params: dict[str, Any]) -> dict[str, Any]:
             for p in DOSSIER.get("/projects", list)]
     rows.sort(key=lambda row: str(row["name"]).lower())
     words = set(telling(params.get("search"), SMALL_WORDS))
-    found = [r for r in rows if words & set(telling(
-        f"{r['name']} {r['description'] or ''} {r['language'] or ''}"))] if words else rows
+    if words:
+        found = [r for r in rows if words & set(telling(" ".join(filter(None, (
+            r["name"], r["description"], r["language"],
+            "archived" if r["archived"] else "", "fork" if r["fork"] else "")))))]
+    else:
+        found = rows
     answer: dict[str, Any] = {"projects": found[:LIST_ROWS], "count": len(found)}
     if words and not found:
         answer["names_there_are"] = [r["name"] for r in rows[:LIST_ROWS]]
@@ -93,30 +105,50 @@ def dossier_project(params: dict[str, Any]) -> dict[str, Any]:
     reads_only=True,
     description=(
         "What one project's own documentation says, by name: how to install, run or use it. "
-        "`search` is one word or phrase to find in it, and returns the text of the sections that "
-        "carry it. Without a search, or when nothing carries it, it lists the sections' titles."
+        "`search` is a word or phrase to find in it, and returns the text of the sections that "
+        "carry it, or else any of its words. Without a search, or when nothing carries it, it "
+        "lists the sections' titles."
     ),
     input_schema={"type": "object", "properties": {
         "name": NAME,
         "search": {"type": "string",
-                   "description": "One word or exact phrase to find, such as install"}},
+                   "description": "A word or phrase to find, such as install"}},
         "required": ["name"]},
 )
 def dossier_docs(params: dict[str, Any]) -> dict[str, Any]:
     path, search = _path("docs", params), str(params.get("search") or "").strip()
-    every = {"level": "technical"}
+
+    def sections(**asked: str) -> list[dict[str, Any]]:
+        return DOSSIER.get(path, dict, {"level": "technical", **asked}).get("sections") or []
+
     if search:
-        read = DOSSIER.get(path, dict, {**every, "search": search})
-        found = read.get("sections") or []
+        found = sections(search=search) or _by_words(search, sections)
         if found:
-            return {"project": read.get("project_name"), "count": len(found), "sections": [
+            return {"count": len(found), "sections": [
                 {"title": s.get("title"), "text": str(s.get("content") or "")[:SECTION_CHARS],
                  "cut": len(str(s.get("content") or "")) > SECTION_CHARS}
                 for s in found[:SECTIONS]]}
-    read = DOSSIER.get(path, dict, every)
-    answer = {"project": read.get("project_name"),
-              "titles": [s.get("title") for s in read.get("sections") or []][:LIST_ROWS]}
+    answer = {"titles": [s.get("title") for s in sections()][:LIST_ROWS]}
     return {**answer, "none_carry": search} if search else answer
+
+
+def _by_words(search: str, sections: Callable[..., list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    """The sections carrying any word of `search`, those carrying the most first.
+
+    dossier finds a phrase only as it is written, and a word inside another, so
+    a word shorter than `SHORTEST_WORD` is not looked for.
+    """
+    words = [w for w in dict.fromkeys(telling(search, SMALL_WORDS)) if len(w) >= SHORTEST_WORD]
+    if words == [search.lower()]:
+        return []
+    held: dict[Any, dict[str, Any]] = {}
+    carried: Counter[Any] = Counter()
+    for word in words[:SEARCH_WORDS]:
+        for section in sections(search=word):
+            key = (section.get("title"), section.get("content"))
+            held[key] = section
+            carried[key] += 1
+    return [held[key] for key, _ in carried.most_common()]
 
 
 @tool_registry.register(
