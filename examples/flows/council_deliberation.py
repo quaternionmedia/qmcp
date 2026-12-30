@@ -198,7 +198,7 @@ class CouncilDeliberationFlow(FlowSpec):
     )
     llm_model = Parameter(
         "llm-model",
-        help="Model name (default: llama3.2 for speed)",
+        help="Model name (default: the one `qmcp localmodel` pins)",
         default=os.getenv("LLM_MODEL", LOCAL_MODEL),
     )
     llm_api_key = Parameter(

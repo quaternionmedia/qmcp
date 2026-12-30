@@ -84,7 +84,7 @@ def _infer_provider(model_id: str) -> str:
         return f"google:{model_id}"
     if "llama" in model_lower or "mistral" in model_lower:
         # Could be Ollama or cloud - default to Ollama for local models
-        if ":" in model_id:  # Ollama format like "llama3:70b"
+        if ":" in model_id:  # Ollama format like "mistral:7b"
             return f"ollama:{model_id}"
         return f"groq:{model_id}"
 

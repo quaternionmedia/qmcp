@@ -67,8 +67,6 @@ Models.GEMINI_PRO         # Flagship
 Models.GEMINI_FLASH       # Fast
 
 # Local (Ollama)
-Models.LLAMA_3_70B
-Models.LLAMA_3_8B
 Models.MISTRAL_7B
 
 # Query by provider or tier

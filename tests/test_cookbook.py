@@ -34,7 +34,7 @@ class TestLocalLLMConfig:
 
     def test_defaults(self):
         config = LocalLLMConfig(
-            model="llama3.1",
+            model="qwen2.5:7b",
             base_url="http://localhost:11434/v1",
         )
         assert config.api_key == "local"

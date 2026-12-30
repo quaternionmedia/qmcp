@@ -102,7 +102,7 @@ class TestModelConversion:
         """Test that local models have zero cost."""
         from qmcp.integrations.pydantic_ai.models import estimate_cost
 
-        cost = estimate_cost(Models.LLAMA_3_70B, input_tokens=10000, output_tokens=5000)
+        cost = estimate_cost(Models.MISTRAL_7B, input_tokens=10000, output_tokens=5000)
         assert cost == 0.0
 
 
