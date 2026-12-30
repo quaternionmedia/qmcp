@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ..enums import ResourceType
 from .base import (
     UUID,
     Field,
@@ -9,7 +10,6 @@ from .base import (
     datetime,
     utc_now,
 )
-from ..enums import ResourceType
 
 
 class ResourceAllocation(SQLModel, table=True):

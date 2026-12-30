@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from .base import Any, UUID, Field, SQLModel, datetime
-
+from .base import UUID, Any, Field, SQLModel, datetime
 
 # =============================================================================
 # Metric Schemas

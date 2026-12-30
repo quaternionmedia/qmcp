@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from .base import (
+    JSON,
     Any,
     Column,
     Field,
-    JSON,
     SQLModel,
     datetime,
     field_validator,

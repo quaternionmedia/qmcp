@@ -8,6 +8,10 @@ asked. The budget counts runs and defaults to zero, which declares and stops;
 `qmcp.spend.declare`'s declaration is written on every path. The consent
 expires after `CONSENT_SECONDS`, and the row then reads `unanswered`.
 
+Where a person chose a model for the project (`qmcp.choices`) and the runtime
+takes one, the act runs on that model at the digest chosen, and the consent
+names it. If the service does not hold it, nothing is asked and nothing runs.
+
 An instruction an answer on the human queue recorded is not asked about again:
 that answer is the consent (`qmcp.instructions.answered`). The act reads it
 back from the queue, and runs only when the queue holds that answer to a
@@ -30,6 +34,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from qmcp.choices import chosen_for
 from qmcp.db.models import (
     Instruction,
     InstructionSource,
@@ -152,7 +157,8 @@ def clone_for(rows: Rows, instruction_id: str, project: str | None,
 
 
 def consent_prompt(row: Instruction, clone: Clone, runtime: str, budget: Budget,
-                   carried: int = 0, spoken: bool = False, command: str | None = None) -> str:
+                   carried: int = 0, spoken: bool = False, command: str | None = None,
+                   model: str | None = None) -> str:
     """What the person at the gate is asked, in full, because they may not be
     the person who recorded the instruction.
 
@@ -160,7 +166,8 @@ def consent_prompt(row: Instruction, clone: Clone, runtime: str, budget: Budget,
     how many runs in words, and whether it carries what came before. The
     clone is not named: an absolute path read character by character kept a
     consent talking for half a minute. The written prompt keeps everything,
-    and names the `command` a runtime that runs one will run.
+    and names the `command` a runtime that runs one will run and the `model`
+    chosen for the project, where there is one.
     """
     if spoken:
         from qmcp.integrations.voice.adapter import counted
@@ -179,6 +186,7 @@ def consent_prompt(row: Instruction, clone: Clone, runtime: str, budget: Budget,
     history_note = (f", carrying {carried} earlier instruction(s) from qmcp's record"
                     if carried else "")
     command_note = f", command `{command}`" if command else ""
+    command_note += f", model {model}, chosen for this project" if model else ""
     return (f"Act on the instruction: {row.text} "
             f"Project {row.project or 'unresolved'}, clone {clone.cwd}, "
             f"runtime {runtime}{command_note}, budget {budget.authorised} run(s){history_note}.")
@@ -291,6 +299,20 @@ def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: A
                              "Re-issue with --budget 1 to ask consent for one run.")))
 
     declared = declare(budget, would_need)
+
+    # --- the model chosen for the project ----------------------------------------
+    # Read before the ask, so a person is not interrupted to approve a run the
+    # service cannot make.
+    choice = chosen_for(rows, project) if hasattr(runtime, "with_model") else None
+    if choice is not None:
+        runtime = runtime.with_model(choice.model, choice.digest)
+        missing = runtime.ready()
+        if missing:
+            return Acted(instruction_id=instruction_id, status=status, stages=tuple(reached),
+                         declared=declared, cwd=str(clone.cwd), carried=carried,
+                         why=(f"{choice.model} is chosen for {project} and is not ready, so"
+                              f" nothing was asked and nothing ran: {missing}."))
+
     if given is not None:
         # --- the answer already given ---------------------------------------------
         return _on_the_answer(given, runtime, budget, rows=rows, client=client, clone=clone,
@@ -306,7 +328,8 @@ def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: A
     request_id, attempt = f"instruction-{instruction_id}", 1
     command = getattr(runtime, "command", None)
     told = len(carried) if getattr(runtime, "uses_history", True) else 0
-    prompt = consent_prompt(row, clone, runtime_name, budget, carried=told, command=command)
+    prompt = consent_prompt(row, clone, runtime_name, budget, carried=told, command=command,
+                            model=choice.model if choice is not None else None)
     while True:
         try:
             client.create_human_request(

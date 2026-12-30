@@ -4,18 +4,18 @@ from __future__ import annotations
 
 from sqlalchemy import UniqueConstraint
 
+from ..enums import TopologyType
 from .base import (
+    JSON,
     Any,
     Column,
     Field,
-    JSON,
     SQLModel,
     datetime,
     field_validator,
     utc_now,
     validate_identifier,
 )
-from ..enums import TopologyType
 
 DEFAULT_PROJECT = "default"
 

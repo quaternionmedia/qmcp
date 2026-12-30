@@ -28,7 +28,13 @@ from typing import Any
 
 import httpx
 
-from qmcp.instructions.dialog import LISTEN_DURATION, PAUSE_MS, PROMPT, VOCABULARY, InstructionDialog
+from qmcp.instructions.dialog import (
+    LISTEN_DURATION,
+    PAUSE_MS,
+    PROMPT,
+    VOCABULARY,
+    InstructionDialog,
+)
 from qmcp.integrations.voice import vocabulary
 from qmcp.integrations.voice.adapter import REPEAT, ask_over, speakably
 
@@ -323,9 +329,8 @@ class Conversation:
         """A recorded instruction, acted on with consent, and its outcome said."""
         from qmcp.instructions.act import RULE_SIBLING, act
         from qmcp.instructions.spoken import starting, summarise
-        from qmcp.spend import Budget
-
         from qmcp.integrations.agents.check import CheckRuntime
+        from qmcp.spend import Budget
 
         project = row.get("project")
         self.echo(f"recorded: {row['id']} for {project or 'no project'}")

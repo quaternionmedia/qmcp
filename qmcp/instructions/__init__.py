@@ -17,9 +17,9 @@ routes and the matching rule.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
 
 from qmcp.db.models import InstructionStatus
 from qmcp.threads.consolidate import roster

@@ -22,9 +22,10 @@ is about is stated as relations in the vocabulary of
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from qmcp import identity
 from qmcp.threads.base import Thread, thread_name

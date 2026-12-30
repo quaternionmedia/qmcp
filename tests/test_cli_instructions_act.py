@@ -19,7 +19,7 @@ import qmcp.cli as cli
 from qmcp.db.models import Instruction, InstructionSource, InstructionStatus
 from qmcp.instructions import act as act_module
 from qmcp.instructions.act import rows_at
-from tests.test_instructions_act import _Queue, _STT, _TTS
+from tests.test_instructions_act import _STT, _TTS, _Queue
 
 
 @pytest.fixture

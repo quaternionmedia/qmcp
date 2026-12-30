@@ -13,22 +13,24 @@ row says its project was settled.
 
 from __future__ import annotations
 
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 
 from qmcp.instructions import resolve
 from qmcp.integrations.voice import vocabulary
-from qmcp.integrations.voice.adapter import Abandoned, plain_words
 from qmcp.integrations.voice.adapter import (
     MAX_REPEATS,
+    Abandoned,
     SpeechToText,
     TextToSpeech,
     UnclearResponse,
     announce_to,
+    ask_over,
     asks_repeat,
     listen_for,
     match_option,
     parse_yes_no,
-    ask_over,
+    plain_words,
     say_options,
     speakably,
 )

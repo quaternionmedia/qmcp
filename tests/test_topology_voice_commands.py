@@ -333,7 +333,8 @@ def test_the_conversation_answers_a_listing_without_recording_anything():
     Mutation: drop the `_browse` call from `Conversation.run` and the listing
     is taken as an instruction.
     """
-    from tests.test_spoken_iteration import _Client as SpokenClient, _talk
+    from tests.test_spoken_iteration import _Client as SpokenClient
+    from tests.test_spoken_iteration import _talk
 
     class Client(SpokenClient):
         def list_topologies(self, project=None):

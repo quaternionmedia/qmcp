@@ -6,7 +6,7 @@ Provides adapters to create PydanticAI agents from QMCP configurations.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, TypeVar, Generic
+from typing import TYPE_CHECKING, Any, Generic, TypeVar
 
 if TYPE_CHECKING:
     from qmcp.agentframework.models import AgentConfig, ModelConfig
@@ -21,7 +21,7 @@ except ImportError:
     Agent = None  # type: ignore
     AgentRunResult = None  # type: ignore
 
-from .models import model_to_pydantic_ai, get_model_settings
+from .models import get_model_settings, model_to_pydantic_ai
 
 T = TypeVar("T")
 DepsT = TypeVar("DepsT")

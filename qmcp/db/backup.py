@@ -32,7 +32,7 @@ from __future__ import annotations
 import shutil
 import sqlite3
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 # Backups live here, beside the database, and `*.db` is already gitignored --
@@ -102,7 +102,7 @@ def verify(path: Path) -> Verification:
 
 
 def now_stamp() -> str:
-    return datetime.now(timezone.utc).strftime(STAMP)
+    return datetime.now(UTC).strftime(STAMP)
 
 
 def backup_path(source: Path, stamp: str | None = None,

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from .base import Any, Field, SQLModel
 from ..enums import (
     AuthScope,
     CommunicationProtocol,
@@ -10,6 +9,7 @@ from ..enums import (
     Priority,
     SkillCategory,
 )
+from .base import Any, Field, SQLModel
 
 
 class AgentCapability(SQLModel):

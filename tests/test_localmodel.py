@@ -211,9 +211,43 @@ def test_look_reads_the_machine_through_an_injected_runner():
 
 
 def test_a_machine_with_no_gpu_reports_none_rather_than_guessing():
-    found = look(runner=lambda script: "" if "nvidia" in script else "C,1,1")
+    found = look(runner=lambda script: "C,1,1" if "PSDrive" in script else "")
     assert found.gpu is None
     assert found.vram_mb is None
+
+
+def test_a_card_of_another_maker_is_named_and_its_memory_left_unread():
+    """Mutation: ask `nvidia-smi` alone and this fails."""
+    def answers(script):
+        return "Intel(R) Arc(TM) Graphics" if "VideoController" in script else ""
+
+    found = look(runner=answers)
+    assert found.gpu == "Intel(R) Arc(TM) Graphics"
+    assert found.vram_mb is None
+
+
+def test_an_install_the_path_does_not_name_is_found_where_the_installer_puts_it(tmp_path):
+    """Mutation: look on the PATH alone and this fails."""
+    usual = tmp_path / "Programs" / "Ollama" / "ollama.exe"
+    usual.parent.mkdir(parents=True)
+    usual.write_bytes(b"")
+
+    def answers(script):
+        return "Warning: client version is 0.3.9" if "--version" in script else ""
+
+    found = look(runner=answers, environ={"LOCALAPPDATA": str(tmp_path), "PATH": ""})
+    assert (found.ollama, found.on_path, found.version) == (str(usual), False, "0.3.9")
+    assert "not on the PATH" in found.installed
+
+    commands = [c for c, _ in plan(ready(ollama=str(usual), on_path=False)).steps]
+    assert f'& "{usual}" pull {MODEL}' in commands
+    assert not any("winget install" in c for c in commands)
+
+
+def test_nothing_installed_is_said_as_nothing_installed(tmp_path):
+    found = look(runner=lambda script: "",
+                 environ={"LOCALAPPDATA": str(tmp_path), "PATH": ""})
+    assert found.ollama is None and found.installed == "not installed"
 
 
 def test_an_unparseable_drive_line_is_skipped_rather_than_crashing():

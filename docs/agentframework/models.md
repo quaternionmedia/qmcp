@@ -289,8 +289,6 @@ Models.GEMINI_PRO         # Flagship with 2M context
 Models.GEMINI_FLASH       # Fast with 1M context
 
 # Local models (Ollama)
-Models.LLAMA_3_70B        # Llama 3 70B
-Models.LLAMA_3_8B         # Llama 3 8B
 Models.MISTRAL_7B         # Mistral 7B
 
 # Query methods

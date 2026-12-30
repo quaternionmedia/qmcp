@@ -50,7 +50,6 @@ from pydantic import BaseModel, Field
 from qmcp.cookbook import FlowPersistence, LocalLLMConfig, build_local_agent
 from qmcp.localmodel import MODEL as LOCAL_MODEL
 
-
 # =============================================================================
 # Council Member Personas & System Prompts
 # =============================================================================
@@ -198,7 +197,7 @@ class CouncilDeliberationFlow(FlowSpec):
     )
     llm_model = Parameter(
         "llm-model",
-        help="Model name (default: llama3.2 for speed)",
+        help="Model name (default: the one `qmcp localmodel` pins)",
         default=os.getenv("LLM_MODEL", LOCAL_MODEL),
     )
     llm_api_key = Parameter(
@@ -518,8 +517,8 @@ class CouncilDeliberationFlow(FlowSpec):
             "decision": self.decision.model_dump(),
         }
 
-        print(f"\n\nFull record saved to self.deliberation_record")
-        print(f"Access with: flow.data.deliberation_record")
+        print("\n\nFull record saved to self.deliberation_record")
+        print("Access with: flow.data.deliberation_record")
 
 
 if __name__ == "__main__":
