@@ -103,6 +103,14 @@ tool reads.
 **Status**: Tested against a stand-in holding an apothecary's own answers; a
 running apothecary is checked by hand.
 
+### [looksatwords](looksatwords.md)
+
+Reads looksatwords, which analyses conversations, over its HTTP API: the
+conversations and collections it holds, who spoke, the topics, the tangents,
+and what was said. Configured by `QMCP_LOOKSATWORDS_URL`. Every tool reads.
+
+**Status**: Tested against a stand-in holding looksatwords' own answers.
+
 ### [Family hubs](family.md)
 
 Reads a family's hub over the routes `family/1` gives every hub. Provides:

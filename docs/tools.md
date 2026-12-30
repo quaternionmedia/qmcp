@@ -280,6 +280,19 @@ writes.
 
 ---
 
+## looksatwords Tools
+
+`looksatwords_conversations`, `looksatwords_conversation`,
+`looksatwords_transcript`, `looksatwords_collections`,
+`looksatwords_collection` and `looksatwords_health` read looksatwords, the
+conversations it has analysed and what was in them, over its HTTP API;
+[integrations/looksatwords.md](integrations/looksatwords.md) is their
+reference.
+
+No tool writes. A transcript one of them returns is kept with its invocation.
+
+---
+
 ## Family Tools
 
 `family_identity`, `family_deliveries` and `family_member` read a family's
@@ -309,7 +322,7 @@ holds `approve` for it. No call waits for the person.
 
 Each definition carries `reads_only`. It is true when the tool's registration
 says the tool reads from a service qmcp is configured with and changes nothing
-there: the alfred, apothecary and family tools that list or look something up.
+there: the alfred, apothecary, looksatwords and family tools that list or look something up.
 False says only that nothing declared it, so `echo`, which changes nothing
 either, is published as false. The mark is the registration's word. Nothing
 checks a handler against it, so a tool marked wrongly is published wrongly.
