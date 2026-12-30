@@ -421,6 +421,12 @@ instruction, the project, the clone, the runtime, the budget and how much
 history is carried, and it expires after `CONSENT_SECONDS` in
 `qmcp.instructions.act`.
 
+An instruction an answer on the human queue recorded is the exception: that
+answer is its consent, so the act asks nobody again and reads the answer back
+from the queue before it runs. `docs/human_in_loop.md`, *An answer that names
+work*, describes it, and `qmcp instructions work`, which acts on those rows in
+turn within one budget.
+
 **Continuity comes from qmcp, not the model.** The runtime is handed a brief:
 the instruction, the project, the clone, and the project's earlier
 instructions that ran, with what each found, read from this server's record
@@ -434,7 +440,8 @@ looks for a clone named for the project ("Talking to qmcp").
 `--runtime` has no default (`QMCP_AGENT_RUNTIME` stands in for it). `local` is
 the model `qmcp localmodel` stands up on this machine, reading the clone with
 tools that cannot write and spending nothing; a coding assistant's command line
-is another runtime behind the same contract, given the same brief. A product is
+is another runtime behind the same contract, given the same brief, and `ahp` is
+a host that speaks the Agent Host Protocol, reached at `QMCP_AHP_URL`. A product is
 named only in its adapter under `qmcp.integrations.agents.adapters`, and
 `scripted` runs nothing and is for checks. `--budget` is runs, and zero -- the
 default -- declares and stops. The row's status says where the act got to: `asking`,
@@ -475,6 +482,26 @@ reading anything is sent back once to read, and one that asks for a read it
 already made is told so and asked to answer. Sampling is at temperature zero,
 so a run can be repeated, and what was read is kept in the outcome's `detail`.
 
+Where the act hands it qmcp's tools, the model is also offered every tool the
+server publishes with `reads_only` ([tools.md](../tools.md)): the alfred,
+apothecary and family tools that list or look something up. A tool whose
+service the settings do not name is offered all the same, and answers with
+its error. Each is a
+line of the prompt, built from the tool's published description and input
+schema, and a call is the same one JSON object. The runtime makes it at
+`POST /v1/tools/{name}`, naming the door the act was handed, so it is an
+invocation row like any other; the result goes back to the model as JSON, and
+a tool's error goes back as a refusal the model can read. The outcome's
+`detail` lists what was offered and each call made. A tool published without
+the mark is not offered, `family_fire` included, and a name that is not
+offered is refused without a request. The prompt grows by a line for each
+tool offered, into the same window the model reads files in. A server that does not list its tools
+offers none, and the run reads the clone as it would alone.
+
+What this cannot do is make the model ask well. Whether it picks the tool
+that answers the question, or asks again after a refusal, is the model's, and
+no test here measures it.
+
 Every call is bounded: at most `MAX_STEPS` model calls a run, each capped at
 `MAX_TOKENS` tokens and `TIMEOUT` seconds. A service that does not answer is a
 failed run naming the endpoint, never a hang; the service finishes a request it
@@ -489,6 +516,34 @@ second timeout is a failed run.
 
 `GET /v1/instructions/voice` reports an act as it reports a conversation, with
 `kind: act`.
+
+### The AHP runtime
+
+`--runtime ahp` is a host that speaks the
+[Agent Host Protocol](https://microsoft.github.io/agent-host-protocol/), with
+qmcp as its client. `QMCP_AHP_URL` is the host's WebSocket address, such as
+`ws://127.0.0.1:8123`, and the transport needs the `ahp` extra
+(`uv sync --extra ahp`). With no address set, or no host answering there, the
+run is a sentence saying so and nothing else.
+
+One run is one connection, one session whose working directory is the clone,
+one chat and one turn carrying the brief. The text the host streams for that
+turn is the outcome. What the host's agent may read or change in the clone is
+the host's to decide; qmcp cannot confine it, and `spent` is unknown, because
+the host does not report a turn's cost to this runtime.
+
+It approves nothing. A tool call the host holds for confirmation is answered
+denied, a tool result held for confirmation is answered denied, and the row's
+`detail` counts and names them; the consent a person gave was for the run, not
+for each thing the host's agent then asks to do. A question the host asks
+mid-turn has nobody to answer it, so the turn is cancelled.
+
+Each wait for a message, the whole run and the collected text are bounded
+(`MESSAGE_TIMEOUT`, `TURN_TIMEOUT` and `TEXT_CHARS` in
+`qmcp.integrations.agents.adapters.ahp`), and a run that stops on a bound tells
+the host to cancel the turn. The session it created stays on the host.
+`tests/test_agents_ahp.py` runs the exchange against a host in the same
+process.
 
 ## The result, spoken
 

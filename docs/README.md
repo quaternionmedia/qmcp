@@ -9,7 +9,7 @@ one of them.
 - [`roles.md`](roles.md): the roles, what each owns, and what qmcp leaves to the programs around it
 - [`setup/README.md`](setup/README.md): the shared install, and which server and which queue a command reaches
 - [`http-api.md`](http-api.md): every route, by role, and which are served off loopback
-- [`architecture.md`](architecture.md): the client, server and storage planes
+- [`architecture.md`](architecture.md): the seam, its clients and engines, and the rules every part holds
 - [`deployment.md`](deployment.md): running qmcp as a service, and `qmcp db`
 - [`ROADMAP.md`](ROADMAP.md): the phases, built and planned
 
@@ -40,6 +40,9 @@ one of them.
 
 - [`setup/flows.md`](setup/flows.md): run the cookbook's flows in Docker
 - [`integrations/alfred.md`](integrations/alfred.md): alfred's renders and captions behind a person's approval, and a long recording's transcript cut into excerpts a person chooses
+- [`integrations/apothecary.md`](integrations/apothecary.md): apothecary's parts, sites and jobs, read
+- [`integrations/family.md`](integrations/family.md): a family's hub, its members and its deliveries, read
+- [`integrations/agent-host-protocol.md`](integrations/agent-host-protocol.md): the Agent Host Protocol, as a client and as a host
 - [`agentframework/runners.md`](agentframework/runners.md): how a flow's steps are built
 
 ## Agent library

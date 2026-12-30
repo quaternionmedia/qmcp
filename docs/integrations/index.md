@@ -86,6 +86,54 @@ Configured by the `QMCP_ALFRED_*` settings; imports nothing from alfred.
 **Status**: Tested against a stand-in alfred, as walkthrough pages 10, 11 and
 12 show; a running alfred is checked by hand.
 
+### [apothecary](apothecary.md)
+
+Reads apothecary, the workshop's parts and machines, over its HTTP API.
+Provides:
+- `apothecary_parts` and `apothecary_part`: the parts library, and one part
+  with its size, its parameters and what it needs bought
+- `apothecary_sites` and `apothecary_site`: the sites, and one site's
+  structures with their status and build volume
+- `apothecary_jobs` and `apothecary_job`: the jobs machines ran or are running
+- `apothecary_health`: whether apothecary answers
+
+Configured by `QMCP_APOTHECARY_URL`; imports nothing from apothecary. Every
+tool reads.
+
+**Status**: Tested against a stand-in holding an apothecary's own answers; a
+running apothecary is checked by hand.
+
+### [Family hubs](family.md)
+
+Reads a family's hub over the routes `family/1` gives every hub. Provides:
+- `family_identity`: what a hub says it is
+- `family_deliveries`: a hub's members, and what became of each recent delivery
+- `family_member`: one member, with the last delivery that named it and, for a
+  member the hub pushes to, its state
+
+- `family_fire`: a cue fired at a hub, once a person approves it on the human
+  queue
+
+Configured by `QMCP_FAMILY_HUBS`, which names each hub; imports nothing from
+hearth. `family_fire` is the one tool that writes.
+
+**Status**: Tested against a hub in each shape one takes, built from hearth's
+coordinator; a running hub is checked by hand.
+
+### [Agent Host Protocol](agent-host-protocol.md)
+
+Speaks the Agent Host Protocol on both sides. Provides:
+- `--runtime ahp`: a host that speaks the protocol, as one of qmcp's runtimes
+- `/v1/ahp`: a WebSocket the protocol's clients attach to, where a session
+  runs one of qmcp's runtimes and a turn is an instruction acted on
+
+Consent stays on the human queue in both roles, and a turn over the protocol
+runs under the act's default budget.
+
+**Status**: Each role is tested against a stand-in in the same process, and
+the two against each other. Neither has run against another program's host or
+client.
+
 ## Decision Matrix
 
 When to use what:

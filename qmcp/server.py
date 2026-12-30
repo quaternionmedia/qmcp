@@ -2,13 +2,13 @@
 
 Routes for tool discovery, invocation and history, the human queue, the
 topology vocabulary and the orchestration plane; on a loopback bind only, also
-saved designs, the thread archive, the voice routes and the instruction inbox.
-`docs/http-api.md` lists them by role.
+saved designs, the thread archive, the voice routes, the instruction inbox and
+the Agent Host Protocol's WebSocket. `docs/http-api.md` lists them by role.
 
 It starts processes of its own, only on a loopback bind: the standing
 conversation `serve --converse` asks for, a spoken answer to one human request,
 a spoken instruction, and `qmcp instructions act`, which asks a person's
-consent before it acts. Tools do not call each other, and nothing here answers
+consent before it acts and which a turn over the Agent Host Protocol starts too. Tools do not call each other, and nothing here answers
 a human request.
 """
 
@@ -25,7 +25,7 @@ from qmcp import __version__, instance
 from qmcp.config import get_settings
 from qmcp.db import HumanRequest, HumanResponse, ToolInvocation, get_session, init_db
 from qmcp.db.engine import close_db
-from qmcp.db.models import HumanRequestStatus, InvocationStatus
+from qmcp.db.models import HumanRequestStatus, Instruction, InvocationDoor, InvocationStatus
 from qmcp.log import configure_logging, get_logger
 from qmcp.metrics import metrics, record_hitl_request, record_tool_invocation
 from qmcp.middleware import RequestTracingMiddleware
@@ -33,7 +33,10 @@ from qmcp.orchestration_service import register as register_orchestration
 from qmcp.threads.cache import DEFAULT_ROOT as THREAD_CACHE
 from qmcp.threads.service import register as register_threads
 from qmcp.integrations.voice.service import register as register_voice
+from qmcp.instructions import answered, roster_names
 from qmcp.instructions.service import register as register_instructions
+from qmcp.integrations.agents.host import register as register_agent_host
+from qmcp.surfaces import register as register_surfaces
 from qmcp.topology_designs import register as register_topology_designs
 from qmcp.topology_service import register as register_topology
 from qmcp.topology_service import register_readings as register_topology_readings
@@ -49,10 +52,10 @@ from qmcp.schemas.mcp import (
     ToolListResponse,
 )
 
-# Import builtin tools to register them, and the tools that drive alfred
-from qmcp.tools import alfred as _alfred_tools  # noqa: F401
-from qmcp.tools import builtin as _builtin_tools  # noqa: F401
-from qmcp.tools import tool_registry
+from qmcp.tools import published_registry
+from qmcp.tools.context import acting
+
+tool_registry = published_registry()
 
 logger = get_logger(__name__)
 
@@ -181,6 +184,10 @@ def create_app() -> FastAPI:
     # of their own, so they sit behind the loopback guard.
     register_topology(app)
     register_orchestration(app)
+    # Which attending surfaces can show each waiting question. It starts
+    # nothing and answers nothing, so a surface on another machine attends
+    # wherever the queue itself is reached.
+    app.state.attending = register_surfaces(app)
 
     if is_loopback(settings.host):
         register_topology_designs(app)
@@ -193,6 +200,10 @@ def create_app() -> FastAPI:
             app, settings.voice_engine, settings.voice_engine_url)
         register_instructions(app, app.state.voice_runs,
                               settings.voice_engine, settings.voice_engine_url)
+        # The Agent Host Protocol's clients start acts, through the same
+        # tracker, so a turn and a conversation exclude each other.
+        register_agent_host(app, app.state.voice_runs,
+                            f"http://{settings.host}:{settings.port}")
     else:
         logger.info(
             "thread_archive_not_served",
@@ -266,6 +277,7 @@ def create_app() -> FastAPI:
             tool_name=tool_name,
             input_params=request.input,
             correlation_id=request.correlation_id,
+            door=request.door or InvocationDoor.HTTP,
         )
 
         logger.info(
@@ -277,7 +289,8 @@ def create_app() -> FastAPI:
 
         start_time = time.perf_counter()
         try:
-            result = tool.invoke(request.input)
+            with acting(request.act):
+                result = tool.invoke(request.input)
             elapsed_ms = int((time.perf_counter() - start_time) * 1000)
 
             # Update invocation record
@@ -459,8 +472,7 @@ def create_app() -> FastAPI:
             if status_filter:
                 query = query.where(HumanRequest.status == status_filter)
             if status_filter == HumanRequestStatus.PENDING:
-                # SQLite stores naive datetimes, treat as UTC
-                now = datetime.now(UTC).replace(tzinfo=None)
+                now = datetime.now(UTC)
                 query = query.where(
                     (HumanRequest.expires_at == None) | (HumanRequest.expires_at > now)  # noqa: E711
                 )
@@ -480,7 +492,9 @@ def create_app() -> FastAPI:
     async def get_human_request(request_id: str) -> dict:
         """Get a human request by ID, including any response.
 
-        Use this endpoint to poll for a response.
+        Use this endpoint to poll for a response. `instruction` is the
+        instruction whose consent this request's answer is, with where it is
+        and the first line of what it came to, or null.
         """
         async with get_session() as session:
             # Get the request
@@ -512,14 +526,26 @@ def create_app() -> FastAPI:
             )
             response = response_result.scalar_one_or_none()
 
+            started = (await session.execute(
+                select(Instruction)
+                .where(Instruction.consent_request_id == request_id)
+                .order_by(Instruction.created_at.desc())
+            )).scalars().first()
+
             return {
                 "request": request,
                 "response": response,
+                "instruction": answered.said(started) if started is not None else None,
             }
 
     @app.post("/v1/human/responses", response_model=HumanResponseResult, status_code=201)
     async def submit_human_response(response: HumanResponseCreate) -> HumanResponseResult:
-        """Submit a human response to a pending request."""
+        """Submit a human response to a pending request.
+
+        Where the request names an instruction for the option answered, and
+        the answer names who gave it, that instruction is recorded with this
+        answer as its consent and `instruction_id` says which. Nothing runs.
+        """
         async with get_session() as session:
             # Get the request
             result = await session.execute(
@@ -569,6 +595,12 @@ def create_app() -> FastAPI:
             )
             session.add(human_response)
 
+            # The instruction the option stands for, recorded and not run.
+            started = answered.record(request, response.response, response.responded_by,
+                                      roster_names(), now)
+            if started is not None:
+                session.add(started)
+
             # Update request status
             request.status = HumanRequestStatus.RESPONDED
 
@@ -581,6 +613,7 @@ def create_app() -> FastAPI:
                 response=human_response.response,
                 responded_by=human_response.responded_by,
                 created_at=human_response.created_at,
+                instruction_id=started.id if started is not None else None,
             )
 
     return app

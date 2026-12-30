@@ -34,7 +34,8 @@ GET /v1/tools
           "message": {"type": "string", "description": "The message to echo back"}
         },
         "required": ["message"]
-      }
+      },
+      "reads_only": false
     },
     {
       "name": "planner",
@@ -125,9 +126,36 @@ GET /v1/invocations/{invocation_id}
   "duration_ms": 1,
   "created_at": "2026-01-18T12:00:00Z",
   "completed_at": "2026-01-18T12:00:00Z",
-  "correlation_id": null
+  "correlation_id": null,
+  "door": "http"
 }
 ```
+
+### The door a call came through
+
+Every way to a tool ends at `POST /v1/tools/{name}`, and the request may name
+the door it came through in `door`:
+
+| `door` | The caller |
+|---|---|
+| `http` | The route called directly, and any call that names no door |
+| `mcp` | `qmcp_mcp.py`, qmcp's MCP server on stdio |
+| `toolset` | `QMCPToolset`, the PydanticAI toolset |
+| `protocol` | An act a turn of the Agent Host Protocol started |
+| `act` | An act any other instruction started: one spoken, typed, sent from a page or taken from the queue |
+
+A request may also name `act`, the id of the instruction whose act makes the
+call. The `scripted` runtime names it. It is the caller's word too: a tool
+that acts on it checks that instruction's own record, as `family_fire` does
+([family.md](integrations/family.md)).
+
+`qmcp_mcp.py` and `QMCPToolset` each name their own. Any other word is refused
+with 422. The door is the caller's word: the server records it and does not
+verify it, and it says nothing of who called or from where. A row the server
+wrote itself, as a self-check does, has no door.
+
+`tests/test_tool_doors.py` calls each family tool through each of the first
+three and holds the answers equal.
 
 ---
 
@@ -240,6 +268,33 @@ call does not log in again.
 
 ---
 
+## apothecary Tools
+
+`apothecary_parts`, `apothecary_part`, `apothecary_sites`, `apothecary_site`,
+`apothecary_jobs`, `apothecary_job` and `apothecary_health` read apothecary,
+the workshop's parts and machines, over its HTTP API;
+[integrations/apothecary.md](integrations/apothecary.md) is their reference.
+
+Each call is one GET to apothecary, made inline with a short timeout. No tool
+writes.
+
+---
+
+## Family Tools
+
+`family_identity`, `family_deliveries` and `family_member` read a family's
+hub over the routes `family/1` gives every hub;
+[integrations/family.md](integrations/family.md) is their reference.
+
+Each call is a GET to a hub named in `QMCP_FAMILY_HUBS`, made inline with a
+short timeout.
+
+`family_fire` fires a cue at a hub. Its first call asks a person on the human
+queue and returns; a later call fires what that request holds, once the queue
+holds `approve` for it. No call waits for the person.
+
+---
+
 ## What Tools Must NOT Do
 
 - ❌ Call other tools
@@ -249,6 +304,18 @@ call does not log in again.
 - ❌ Make autonomous decisions
 
 ---
+
+### A tool that only reads
+
+Each definition carries `reads_only`. It is true when the tool's registration
+says the tool reads from a service qmcp is configured with and changes nothing
+there: the alfred, apothecary and family tools that list or look something up.
+False says only that nothing declared it, so `echo`, which changes nothing
+either, is published as false. The mark is the registration's word. Nothing
+checks a handler against it, so a tool marked wrongly is published wrongly.
+
+The local runtime offers its model every tool published with the mark, and no
+other ([voice.md](integrations/voice.md), *The local runtime*).
 
 ## Adding Custom Tools
 
@@ -260,6 +327,7 @@ from qmcp.tools import tool_registry
 @tool_registry.register(
     name="my_tool",
     description="What this tool does",
+    reads_only=True,  # only for a tool that reads from a service and changes nothing
     input_schema={
         "type": "object",
         "properties": {

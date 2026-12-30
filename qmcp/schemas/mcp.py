@@ -8,6 +8,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from qmcp.db.models import InvocationDoor
+
 
 class ToolDefinition(BaseModel):
     """Definition of an MCP tool for discovery."""
@@ -17,6 +19,11 @@ class ToolDefinition(BaseModel):
     input_schema: dict[str, Any] = Field(
         default_factory=dict,
         description="JSON Schema for tool input",
+    )
+    reads_only: bool = Field(
+        default=False,
+        description="True when the tool's registration says it reads from a service "
+                    "and changes nothing there. False says only that nothing declared it",
     )
 
 
@@ -36,6 +43,16 @@ class ToolInvokeRequest(BaseModel):
     correlation_id: str | None = Field(
         default=None,
         description="Optional correlation ID for tracing",
+    )
+    act: str | None = Field(
+        default=None,
+        description="The instruction whose act makes this call, by id. The caller's "
+                    "word: a tool that acts on it checks the instruction's own record",
+    )
+    door: InvocationDoor | None = Field(
+        default=None,
+        description="Which way the call came in: http, mcp, toolset or protocol. "
+                    "Left out, the call is recorded as http",
     )
 
 
@@ -134,6 +151,10 @@ class HumanResponseResult(BaseModel):
     response: str
     responded_by: str | None
     created_at: datetime
+    instruction_id: str | None = Field(
+        default=None,
+        description="The instruction this answer recorded, when the request named one for it",
+    )
 
 
 class HumanRequestListResponse(BaseModel):

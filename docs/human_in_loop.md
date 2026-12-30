@@ -178,6 +178,148 @@ An answer that parses as neither yes nor no is re-asked rather than guessed
 at, and submits nothing if the retry budget is exhausted.
 `docs/integrations/voice.md` covers the setup, the bounds and the caveats.
 
+## Which surfaces a question is shown on
+
+A person may have several places open that show the queue: a window, a
+terminal front end, a page, a session that reads the queue through a tool,
+on one machine or several. Each is a surface. A question is listed on every
+attending surface that can show it, so one that needs only text is on each
+screen and one that needs more is only where that can be shown.
+
+**A question says what it needs shown**, in its context, as words:
+
+```json
+{"context": {"needs": ["text", "code-graph"]}}
+```
+
+A question that says nothing needs `text`. The words are the creator's and
+the surfaces' to agree on; the server compares them and gives none a meaning.
+
+**A surface says it attends**, with the device it is on and what it shows:
+
+```bash
+curl -X PUT http://localhost:3141/v1/human/surfaces/window:workstation \
+  -H "Content-Type: application/json" \
+  -d '{"device": "workstation", "shows": ["text", "options", "code-graph"]}'
+```
+
+It goes on attending while it says so again inside the lease the answer
+states, and `DELETE` on the same address says it has stopped. A name is
+lower-case letters, digits and `. _ : -`.
+
+**`GET /v1/human/fit`** lists the surfaces attending, with how many
+questions fit each, and every waiting question, oldest first, with what it
+needs and the surfaces it fits. `?surface=` lists the questions that fit one
+surface.
+
+```json
+{
+  "surfaces": [
+    {"name": "terminal", "device": "workstation", "shows": ["options", "text"], "fits": 1, "seen_seconds_ago": 2.0},
+    {"name": "window:workstation", "device": "workstation", "shows": ["code-graph", "options", "text"], "fits": 2, "seen_seconds_ago": 0.4}
+  ],
+  "questions": [
+    {"id": "review-001", "needs": ["text"], "surfaces": ["terminal", "window:workstation"]},
+    {"id": "change-014", "needs": ["code-graph", "text"], "surfaces": ["window:workstation"]},
+    {"id": "spoken-002", "needs": ["voice"], "surfaces": []}
+  ],
+  "waiting": 3,
+  "unshown": 1,
+  "lease_seconds": 30.0
+}
+```
+
+A question fits a surface that shows everything it needs. One that fits no
+attending surface has an empty list and is counted in `unshown`.
+
+Fitting gives a question to no surface and locks nothing. A question is
+answered through `POST /v1/human/responses` from any surface, and the queue
+takes the first answer. Attending and reading the fit answer nothing.
+
+The server keeps who attends in memory, and a restart forgets them until
+they say so again. A surface is not told that a question now fits it; it
+asks. The server does not know that a person is at a surface, or that a
+surface shows what it says.
+
+`qmcp_mcp.py` offers both to a session over the Model Context Protocol:
+`attend_human_queue` and `human_queue_fit`. Neither answers a question.
+
+## An answer that names work
+
+A question may say what each of its options starts. Its context carries, under
+`instructions`, the option and the instruction it stands for: the `text`, and
+the `project` where the asker knows it.
+
+```json
+{
+  "id": "change-014",
+  "request_type": "approval",
+  "prompt": "What is done with change 14?",
+  "options": ["merge", "review", "later"],
+  "context": {
+    "instructions": {
+      "merge": {"text": "Merge change 14 where the rules allow.", "project": "qmcp"},
+      "review": {"text": "Review change 14 and say what stands in the way.", "project": "qmcp"}
+    }
+  }
+}
+```
+
+**Answering with such an option records its instruction.** The answer returns
+the row's id as `instruction_id`, and the row says which request was answered,
+with what, and by whom. Recording runs nothing. An option the question names
+no instruction for records nothing, and neither does an answer that names
+nobody: a consent names a person.
+
+**The answer is the consent to act on it.** `qmcp instructions act <id>` asks
+nobody again for such a row. It reads the answer back from the queue, and runs
+only when the queue holds that answer to a request that names this
+instruction for it. The budget still counts runs and still defaults to zero.
+One answer is the consent to one act: acting on the row again asks, as any act
+does.
+
+**One command acts on them in turn.** A person starts it at the machine the
+work runs on:
+
+```bash
+uv run qmcp instructions work --runtime NAME              # lists what waits, and stops
+uv run qmcp instructions work --runtime NAME --budget 3   # makes up to three runs
+```
+
+It takes the rows answers have recorded, oldest first and one at a time, and
+acts on each as `qmcp instructions act` does. `--budget` is the runs it may
+make in all and defaults to zero, which lists what waits. Without `--once` it
+goes on looking, every `--every` seconds, until the budget is spent. A row it
+could not run, for want of a clone or of a consent the queue still holds, is
+left as it was and not tried again by the same command. It runs in the clone
+the record remembers for the project or, failing that, the one named for the
+project under `--clones`.
+
+**The answered request shows what came of it.** `GET /v1/human/requests/{id}`
+carries the instruction beside the answer:
+
+```json
+{
+  "request": {"id": "change-014", "status": "responded"},
+  "response": {"response": "review", "responded_by": "alice@example.com"},
+  "instruction": {
+    "id": "(the row's id)",
+    "status": "done",
+    "ended": true,
+    "said": "Nothing stands in the way.",
+    "project": "qmcp"
+  }
+}
+```
+
+`ended` is true once the row is `done`, `failed`, `refused` or `unanswered`,
+and `said` is the first line of what the runtime reported. `instruction` is
+null for a request whose answer recorded none.
+
+The server does not tell that the person who answered read the instruction an
+option stands for; a window shows it or does not. It chooses no runtime and no
+clone, which are the acting machine's, and it starts nothing.
+
 ## Status Lifecycle
 
 ```

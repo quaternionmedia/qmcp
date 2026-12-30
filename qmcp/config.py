@@ -72,6 +72,27 @@ class Settings(BaseSettings):
     alfred_timeout: float = 10.0
     alfred_deliver_timeout: float = 300.0
 
+    # The apothecary the `apothecary_*` tools read (docs/integrations/apothecary.md):
+    # where its server answers. With no URL the tools answer that apothecary is
+    # not configured. Seconds apothecary has to answer one request.
+    apothecary_url: str | None = None
+    apothecary_timeout: float = 10.0
+
+    # The family hubs the `family_*` tools read (docs/integrations/family.md): a
+    # name of the operator's choosing for each hub, and where it answers, as a
+    # JSON object in `QMCP_FAMILY_HUBS`. With none the tools answer that no hub
+    # is configured. Seconds a hub or a member has to answer one request.
+    family_hubs: dict[str, str] = {}
+    family_timeout: float = 10.0
+    # Seconds a person has to answer the consent `family_fire` asks on the
+    # human queue before it expires and nothing can be fired on it.
+    family_fire_consent_seconds: int = 600
+
+    # The Agent Host Protocol host `--runtime ahp` connects to, as a WebSocket
+    # address such as ws://127.0.0.1:8123. With none set the runtime runs nothing
+    # and says what to set.
+    ahp_url: str | None = None
+
 
 @lru_cache
 def get_settings() -> Settings:

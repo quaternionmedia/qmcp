@@ -8,6 +8,11 @@ asked. The budget counts runs and defaults to zero, which declares and stops;
 `qmcp.spend.declare`'s declaration is written on every path. The consent
 expires after `CONSENT_SECONDS`, and the row then reads `unanswered`.
 
+An instruction an answer on the human queue recorded is not asked about again:
+that answer is the consent (`qmcp.instructions.answered`). The act reads it
+back from the queue, and runs only when the queue holds that answer to a
+request that names this instruction for it.
+
 `docs/integrations/voice.md`, *Acting on an instruction*, explains the brief, the clone, the consent
 and how the act waits.
 
@@ -25,9 +30,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from qmcp.db.models import Instruction, InstructionStatus
+from qmcp.db.models import (
+    Instruction,
+    InstructionSource,
+    InstructionStatus,
+    InvocationDoor,
+)
+from qmcp.instructions.answered import consent, named
 from qmcp.instructions.continuity import history, last_clone
-from qmcp.integrations.agents import AgentOutcome, AgentRuntime, Brief, OnEvent
+from qmcp.integrations.agents import AgentOutcome, AgentRuntime, Brief, OnEvent, ToolsAt
 from qmcp.spend import Budget, declare, unknown
 
 Rows = Callable[[], Any]
@@ -174,8 +185,7 @@ def consent_prompt(row: Instruction, clone: Clone, runtime: str, budget: Budget,
 
 
 def _now() -> datetime:
-    # Naive UTC, as the rest of this database keeps time.
-    return datetime.now(UTC).replace(tzinfo=None)
+    return datetime.now(UTC)
 
 
 def _sleep(seconds: float) -> None:
@@ -193,6 +203,23 @@ def _is_pending(client: Any, request_id: str) -> bool:
         if len(page) < PAGE:
             return False
         offset += PAGE
+
+
+def tools_for(client: Any, source: Any, instruction_id: str | None = None) -> ToolsAt | None:
+    """qmcp's tools, as the act of an instruction that arrived by `source` hands
+    them to its runtime: the server the queue's client reaches, or None for a
+    client that names no server. A call the runtime makes names the door
+    `protocol` when the instruction is a turn of the Agent Host Protocol, and
+    `act` otherwise, so `http` is left to a call made of the route directly.
+    `instruction_id` is the instruction whose act this is.
+    """
+    url = getattr(client, "base_url", None)
+    if not url:
+        return None
+    arrived = getattr(source, "value", source)
+    door = (InvocationDoor.PROTOCOL if arrived == InstructionSource.PROTOCOL.value
+            else InvocationDoor.ACT)
+    return ToolsAt(url=str(url), door=door.value, act=instruction_id)
 
 
 def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: Any,
@@ -228,6 +255,8 @@ def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: A
         if row is None:
             raise NoSuchInstruction(f"Instruction '{instruction_id}' not found")
         text, project, status = row.text, row.project, row.status.value
+        tools = tools_for(client, row.source, row.id)
+        given = consent(row)
 
     # --- the clone -----------------------------------------------------------
     reached.append("clone")
@@ -257,7 +286,18 @@ def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: A
                      declared=declare(budget, would_need), cwd=str(clone.cwd),
                      carried=carried,
                      why=("issued against 0 runs, so nothing was asked and nothing ran. "
-                          "Re-issue with --budget 1 to ask consent for one run."))
+                          + ("Re-issue with --budget 1 to run it on the consent its answer gave."
+                             if given is not None else
+                             "Re-issue with --budget 1 to ask consent for one run.")))
+
+    declared = declare(budget, would_need)
+    if given is not None:
+        # --- the answer already given ---------------------------------------------
+        return _on_the_answer(given, runtime, budget, rows=rows, client=client, clone=clone,
+                              tools=tools,
+                              instruction_id=instruction_id, text=text, project=project,
+                              status=status, turns=turns, carried=carried, declared=declared,
+                              reached=reached, on_event=on_event)
 
     # --- the ask --------------------------------------------------------------
     reached.append("ask")
@@ -267,7 +307,6 @@ def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: A
     command = getattr(runtime, "command", None)
     told = len(carried) if getattr(runtime, "uses_history", True) else 0
     prompt = consent_prompt(row, clone, runtime_name, budget, carried=told, command=command)
-    declared = declare(budget, would_need)
     while True:
         try:
             client.create_human_request(
@@ -319,14 +358,65 @@ def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: A
                      why=(f"the consent was answered {answer!r}; nothing ran" if answer
                           else "nobody answered the consent before it expired; nothing ran"))
 
-    # --- the run ------------------------------------------------------------------
+    return _run(runtime, budget, rows=rows, clone=clone, tools=tools,
+                instruction_id=instruction_id,
+                text=text, project=project, turns=turns, carried=carried, reached=reached,
+                request_id=request_id, answer=answer, on_event=on_event)
+
+
+def _on_the_answer(given: dict[str, Any], runtime: AgentRuntime, budget: Budget, *, rows: Rows,
+                   client: Any, clone: Clone, tools: ToolsAt | None, instruction_id: str,
+                   text: str,
+                   project: str | None, status: str, turns: Any, carried: tuple[str, ...],
+                   declared: dict[str, Any], reached: list[str],
+                   on_event: OnEvent | None) -> Acted:
+    """The act of an instruction an answer recorded: nothing is asked, and the
+    answer is read back from the queue before anything runs.
+
+    It runs when the queue holds that answer to that request, and the request
+    names this instruction's text for it. Otherwise the row is left as it was
+    and the reason is given.
+    """
+    request_id, answer = str(given["request_id"]), str(given["answer"])
+    reached.append("answer")
+    try:
+        request, response = client.get_human_request(request_id)
+        held = response.response if response is not None else None
+        if held != answer:
+            stands, found = False, f"the queue holds {held!r} for it"
+        else:
+            stands = (named(request.context, answer) or {}).get("text") == text
+            found = "the request does not name this instruction for that answer"
+    except Exception as exc:  # noqa: BLE001 -- a consent that cannot be read back is not one
+        stands, found = False, f"it could not be read back ({type(exc).__name__}: {exc})"
+    if not stands:
+        return Acted(instruction_id=instruction_id, status=status, stages=tuple(reached),
+                     declared=declared, request_id=request_id, cwd=str(clone.cwd),
+                     carried=carried,
+                     why=(f"this instruction's consent is the answer {answer!r} to {request_id},"
+                          f" and {found}; nothing ran"))
+    _update(rows, instruction_id, runtime=getattr(runtime, "name", type(runtime).__name__),
+            cwd=str(clone.cwd), declared=declared,
+            detail={"clone": clone.detail(), "continuity": list(carried)})
+    return _run(runtime, budget, rows=rows, clone=clone, tools=tools,
+                instruction_id=instruction_id,
+                text=text, project=project, turns=turns, carried=carried, reached=reached,
+                request_id=request_id, answer=answer, on_event=on_event)
+
+
+def _run(runtime: AgentRuntime, budget: Budget, *, rows: Rows, clone: Clone,
+         tools: ToolsAt | None,
+         instruction_id: str, text: str, project: str | None, turns: Any,
+         carried: tuple[str, ...], reached: list[str], request_id: str, answer: str,
+         on_event: OnEvent | None) -> Acted:
+    """The run and the record, once a consent stands."""
     _update(rows, instruction_id, status=InstructionStatus.CONSENTED)
     reached.append("run")
     budget.spend(1)
     _update(rows, instruction_id, status=InstructionStatus.ACTING)
     if on_event:
         on_event("acting", str(clone.cwd))
-    brief = Brief(instruction=text, cwd=clone.cwd, project=project, history=turns)
+    brief = Brief(instruction=text, cwd=clone.cwd, project=project, history=turns, tools=tools)
     try:
         outcome = runtime.run(brief, on_event=on_event)
     except Exception as exc:  # noqa: BLE001 -- a runtime that raised is a failed run, recorded

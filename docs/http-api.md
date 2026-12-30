@@ -12,7 +12,7 @@ server asks nobody who they are.
 |---|---|---|---|
 | `/health` | GET | any | Which server this is: port, start time, pid, session, a fingerprint of its database |
 | `/v1/tools` | GET | any | Every registered tool |
-| `/v1/tools/{name}` | POST | any | Invoke a tool, recording the invocation |
+| `/v1/tools/{name}` | POST | any | Invoke a tool, recording the invocation and the door it names ([tools.md](tools.md)) |
 | `/v1/invocations` | GET | any | Invocation history |
 | `/v1/invocations/{id}` | GET | any | One invocation |
 | `/metrics` | GET | any | Prometheus metrics |
@@ -26,8 +26,11 @@ server asks nobody who they are.
 |---|---|---|---|
 | `/v1/human/requests` | POST | any | Put a question to a person |
 | `/v1/human/requests` | GET | any | List questions, without expiring any |
-| `/v1/human/requests/{id}` | GET | any | One question with its answer. A pending question past its expiry is marked expired, and the transition is stored |
-| `/v1/human/responses` | POST | any | Answer a question |
+| `/v1/human/requests/{id}` | GET | any | One question with its answer, and the instruction that answer recorded. A pending question past its expiry is marked expired, and the transition is stored |
+| `/v1/human/responses` | POST | any | Answer a question. An option the question names an instruction for records that instruction, and runs nothing |
+| `/v1/human/surfaces/{name}` | PUT | any | A surface says it attends the queue, on which device, showing what |
+| `/v1/human/surfaces/{name}` | DELETE | any | A surface says it has stopped attending |
+| `/v1/human/fit` | GET | any | Each waiting question with the attending surfaces that can show it |
 | `/v1/human/requests/{id}/voice` | POST | loopback | Ask a question aloud and take the spoken answer |
 | `/v1/human/voice` | GET | loopback | Whether a spoken run is going, and its last lines |
 
@@ -45,6 +48,7 @@ server asks nobody who they are.
 | `/v1/instructions/voice` | POST | loopback | Take an instruction by speech |
 | `/v1/instructions/voice` | GET | loopback | The spoken instruction's progress |
 | `/v1/voice/vocabulary` | GET | loopback | What can be said, and what each phrase does |
+| `/v1/ahp` | WebSocket | loopback | The Agent Host Protocol's clients: a turn is an instruction acted on ([integrations/agent-host-protocol.md](integrations/agent-host-protocol.md)) |
 
 ## Harness and thread archive
 

@@ -178,7 +178,7 @@ class QMCPToolset(_Toolset):
             tool_name = tool_name[len(self.tool_prefix) :]
 
         # Build request payload
-        payload: dict[str, Any] = {"input": tool_args}
+        payload: dict[str, Any] = {"input": tool_args, "door": "toolset"}
         if self.correlation_id:
             payload["correlation_id"] = self.correlation_id
 
