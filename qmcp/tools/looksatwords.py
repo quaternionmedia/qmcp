@@ -123,7 +123,8 @@ def looksatwords_conversations(params: dict[str, Any]) -> dict[str, Any]:
     description=(
         "What was in one conversation, by title or id: who spoke, with each speaker's messages, "
         "words and mood; the topics, strongest first; the tangents, where it wandered off and "
-        "whether it came back; its overall mood; and its commonest words. It does not hold what was said: "
+        "whether it came back; its overall mood; and its commonest words. It does not hold what "
+        "was said: "
         "for a number, a decision or a detail, use looksatwords_transcript."
     ),
     input_schema=_asks_for("title", "looksatwords_conversations"),
