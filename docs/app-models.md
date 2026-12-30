@@ -2,7 +2,7 @@
 
 A person chooses one local model for each app on the roster. qmcp holds the
 choice, runs the app's instructions on that model, and counts what ran.
-`walkthrough/12-a-person-chooses-each-apps-model.md` runs what this page
+`walkthrough/13-a-person-chooses-each-apps-model.md` runs what this page
 describes, and `qmcp.choices` is the module.
 
 ## Choosing

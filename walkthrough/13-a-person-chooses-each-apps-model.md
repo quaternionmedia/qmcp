@@ -1,4 +1,4 @@
-# 12 — A person chooses each app's model
+# 13 — A person chooses each app's model
 
 Everything on this page runs. It is executed by the ordinary test command, so
 an example that stops being true fails the build rather than sitting here

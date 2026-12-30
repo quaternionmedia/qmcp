@@ -448,7 +448,7 @@ reference.
 
 ### Acceptance Criteria
 
-- [x] A model under a licence that is not open cannot be chosen, and a walkthrough shows the refusal (`walkthrough/12`)
+- [x] A model under a licence that is not open cannot be chosen, and a walkthrough shows the refusal (`walkthrough/13`)
 - [x] A model that changed under its name is not run
 - [ ] Apothecary's questions are answered by its chosen model on both classes of machine, and the choice's reason names the run
 - [ ] A model that claims an act it has no tool for is given no tool that acts
