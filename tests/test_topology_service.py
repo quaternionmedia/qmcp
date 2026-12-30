@@ -28,7 +28,8 @@ def shapes_only() -> TestClient:
 def everything(tmp_path) -> TestClient:
     app = FastAPI()
     ts.register(app)
-    ts.register_readings(app, tmp_path)
+    # Both stores are the test's own: the default session store is a person's.
+    ts.register_readings(app, tmp_path, tmp_path / "sessions")
     return TestClient(app)
 
 
@@ -209,7 +210,7 @@ def test_the_relations_route_gives_a_rostered_subject_its_address(everything, mo
 
     Mutation: drop `address=` from the route's call and this fails.
     """
-    monkeypatch.setattr(ts, "_survey", lambda root, subject, min_share=None: ([], 3))
+    monkeypatch.setattr(ts, "_survey", lambda root, subject, min_share=None, sessions=None: ([], 3))
     monkeypatch.setattr(ts, "_rostered_address",
                         lambda subject, corpus=None: f"owner/{subject}")
     answer = everything.get("/v1/topology/relations/alpha")
@@ -221,8 +222,45 @@ def test_the_relations_route_gives_a_rostered_subject_its_address(everything, mo
 def test_a_survey_counts_threads_and_relations_separately(tmp_path):
     """Zero relations and zero threads are different answers, and a single
     number cannot carry both."""
-    relations, surveyed = ts._survey(tmp_path, "dossier")
+    relations, surveyed = ts._survey(
+        tmp_path, "dossier", sessions=tmp_path / "sessions")
     assert relations == [] and surveyed == 0
+
+
+def test_a_session_the_index_lists_is_one_the_survey_reads(tmp_path, monkeypatch):
+    """A machine whose only conversations are local sessions has an archive:
+    the index lists them, so the relations route answers from them.
+
+    Mutation: leave `claude-code` out of the sources `_survey` reads and the
+    route answers 404.
+    """
+    import json
+
+    from qmcp.threads import consolidate
+
+    # A roster of the test's own, so the answer does not turn on the pinned
+    # corpus or on how many repositories it names.
+    names = {name: f"owner/{name}" for name in
+             ("alpha", "beta", "gamma", "delta", "epsilon", "zeta")}
+    corpus = _corpus(tmp_path / "governance" / "qm", *names)
+    assert (corpus / "ci" / "workspace.yaml").is_file()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(consolidate, "roster", lambda corpus: names)
+
+    store = tmp_path / "sessions"
+    (store / "work").mkdir(parents=True)
+    (store / "work" / "s1.jsonl").write_text("".join(json.dumps(
+        {"type": "user", "uuid": f"u-{n}", "sessionId": "s-1",
+         "message": {"content": "alpha reads what beta writes"}}) + "\n"
+        for n in range(3)), encoding="utf-8")
+
+    app = FastAPI()
+    ts.register_readings(app, tmp_path / "cache", store)
+    answer = TestClient(app).get("/v1/topology/relations/alpha")
+
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["surveyed"] == 1
+    assert answer.json()["relations"] > 0
 
 
 def test_a_survey_authorises_no_spend():

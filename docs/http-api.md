@@ -72,7 +72,7 @@ route: `qmcp selfcheck` and `qmcp dashboard` read and write the database.
 | `/v1/topology/encoding` | GET | any | Which visual channel carries which data axis |
 | `/v1/topology/shape/{kind}` | GET | any | One shape as boxes and arrows, at a level |
 | `/v1/topology/schema/{kind}` | GET | any | The JSON schema of one kind's configuration class |
-| `/v1/topology/relations/{subject}` | GET | loopback | Relations read from the thread archive |
+| `/v1/topology/relations/{subject}` | GET | loopback | Relations read from the thread archive, every source the index reads |
 | `/v1/orchestration/plane` | GET | any | What every shape would do, declared: status, spends, writes, decides, needs, refusals, drift |
 | `/v1/orchestration/runnable` | GET | any | What a hand (`workers`, `budget`, `model`, `built`) could run, and what each shape is short of |
 | `/v1/topologies` | POST | loopback | Save a design, validated through its kind's configuration class |

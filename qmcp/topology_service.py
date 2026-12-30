@@ -152,11 +152,13 @@ def register(app: Any) -> None:
         }
 
 
-def register_readings(app: Any, root: Path) -> None:
+def register_readings(app: Any, root: Path,
+                      sessions: Path | None = None) -> None:
     """Attach the archive-derived readings. **Loopback only.**
 
     Separate from `register`, and called by `create_app` only on a loopback
-    bind, as the thread routes are.
+    bind, as the thread routes are. `sessions` is the session store to read
+    in place of the default, as those routes take it.
     """
     from fastapi import HTTPException, Query
 
@@ -176,14 +178,15 @@ def register_readings(app: Any, root: Path) -> None:
             raise HTTPException(status_code=400,
                                 detail="a subject is a repository name")
 
-        relations, surveyed = _survey(root, subject, min_share)
+        relations, surveyed = _survey(root, subject, min_share, sessions)
         if not surveyed:
             raise HTTPException(
                 status_code=404,
                 detail=("no readable thread archive. `uv run qmcp threads "
-                        "index --write` builds one. An absent archive is an "
-                        "absent answer rather than a subject with no "
-                        "relations."))
+                        "sources` says where each source is looked for, and "
+                        "`uv run qmcp threads import` unpacks an export. An "
+                        "absent archive is an absent answer rather than a "
+                        "subject with no relations."))
 
         view = tv.from_relations(
             subject, relations,
@@ -216,8 +219,12 @@ def _rostered_address(subject: str, corpus: Path | None = None) -> str:
 
 
 def _survey(root: Path, subject: str,
-            min_share: float | None = None) -> tuple[list[dict], int]:
+            min_share: float | None = None,
+            sessions: Path | None = None) -> tuple[list[dict], int]:
     """Every relation the archive states about `subject`, and threads read.
+
+    Reads every source `sources_for` names, the ones the index is built from,
+    so a thread the index lists is a thread this counts.
 
     Returns the count separately because zero relations and zero threads are
     different answers: the first says the archive was read and this subject is
@@ -225,8 +232,7 @@ def _survey(root: Path, subject: str,
     """
     from qmcp.spend import Budget
     from qmcp.threads import consolidate
-    from qmcp.threads.chatgpt import ChatGPTThreads
-    from qmcp.threads.claude import ClaudeThreads
+    from qmcp.threads.service import sources_for
 
     corpus = Path("governance") / "qm"
     if not (corpus / "ci" / "workspace.yaml").is_file():
@@ -234,10 +240,10 @@ def _survey(root: Path, subject: str,
     names = consolidate.roster(corpus)
 
     threads: list[Any] = []
-    for source_class in (ClaudeThreads, ChatGPTThreads):
+    for source in sources_for(root, sessions).values():
         try:
             threads.extend(
-                source_class(root=root).fetch([], Budget(authorised=SURVEY_BUDGET)))
+                source.fetch([], Budget(authorised=SURVEY_BUDGET)))
         except Exception:                          # noqa: BLE001
             continue
 
