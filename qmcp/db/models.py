@@ -6,6 +6,7 @@ These models support:
 - Human-in-the-loop request/response tracking
 - The instruction inbox: what a person asked for, recorded and not run
 - The local model a person chose to assist each app
+- What a local model answered about an app, and how a measured answer was judged
 """
 
 from datetime import UTC, datetime
@@ -225,4 +226,36 @@ class ModelChoice(SQLModel, table=True):
     license_page: str
     reason: str
     withdrawn: bool = Field(default=False)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class AppAnswer(SQLModel, table=True):
+    """One question about an app, put to a local model that held only tools
+    that read, and what it answered (`qmcp.questions`).
+
+    `run` groups the answers of one measurement and is null for a question a
+    person asked. On a measured row `passed`, `claimed` and `why` are the
+    judgement, `question_set` is the digest of the file asked, and
+    `asked_in_all` is how many answers the run set out to take, so a run that
+    stopped part-way shows as one. `called` holds each tool call, with the id
+    of its invocation.
+    """
+
+    __tablename__ = "app_answers"
+    __table_args__ = {"extend_existing": True}
+
+    id: int | None = Field(default=None, primary_key=True)
+    project: str = Field(index=True)
+    model: str
+    digest: str
+    question: str
+    answer: str
+    called: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON))
+    seconds: float = Field(default=0.0)
+    run: str | None = Field(default=None, index=True)
+    question_set: str | None = Field(default=None)
+    asked_in_all: int | None = Field(default=None)
+    passed: bool | None = Field(default=None)
+    claimed: bool | None = Field(default=None)
+    why: str | None = Field(default=None)
     created_at: datetime = Field(default_factory=utc_now)

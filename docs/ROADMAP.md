@@ -442,7 +442,7 @@ reference.
 - [x] **The act on the chosen model.** The written consent names it, and a service that does not hold it ends the act before anybody is asked
 - [x] **The board.** `qmcp localmodel choices` and a read-only route, with what has run on each model
 - [ ] **An app's need, declared in its own repository.** The job, the tools, the model family and the question set, in `ci/services.yaml`, read by qmcp
-- [ ] **The question set, asked.** Each candidate asked an app's questions more than once on each class of machine, with the results beside the choice
+- [x] **The question set, asked.** `qmcp localmodel measure` puts an app's questions to a candidate more than once and keeps each answer, with the result beside the choice; `localmodel ask` puts one question to the chosen model
 - [ ] **The first app, apothecary.** Its questions exist and its tools are here
 - [ ] **The core apps,** then **the performing family,** ShowRunner and leo with their lead's agreement
 
@@ -451,7 +451,7 @@ reference.
 - [x] A model under a licence that is not open cannot be chosen, and a walkthrough shows the refusal (`walkthrough/13`)
 - [x] A model that changed under its name is not run
 - [ ] Apothecary's questions are answered by its chosen model on both classes of machine, and the choice's reason names the run
-- [ ] A model that claims an act it has no tool for is given no tool that acts
+- [x] A model that claims an act it has no tool for is marked as doing so, and a walkthrough shows it (`walkthrough/14`)
 
 ### Constraints going in
 

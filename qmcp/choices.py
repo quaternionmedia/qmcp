@@ -23,8 +23,9 @@ import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from qmcp.db.models import Instruction, ModelChoice
+from qmcp.db.models import AppAnswer, Instruction, ModelChoice
 from qmcp.licences import refusal
+from qmcp.questions import results
 
 UNDECIDED = "undecided"
 CHOSEN = "chosen"
@@ -110,9 +111,11 @@ def standing(rows: Iterable[ModelChoice]) -> dict[str, ModelChoice]:
     return {project: row for project, row in newest.items() if not row.withdrawn}
 
 
-def uses(rows: Iterable[Instruction]) -> dict[str, dict[str, int]]:
+def uses(rows: Iterable[Instruction],
+         answers: Iterable[AppAnswer] = ()) -> dict[str, dict[str, int]]:
     """For each project, how many of its instructions ran on each model, read
-    from what the runtime reported. A run whose runtime names no model is
+    from what the runtime reported, and how many questions a person asked of
+    it. A measured answer is no use of the app and is not counted. A run whose runtime names no model is
     counted under the runtime's name in brackets, so the sum is every run."""
     counted: dict[str, dict[str, int]] = {}
     for row in rows:
@@ -122,6 +125,10 @@ def uses(rows: Iterable[Instruction]) -> dict[str, dict[str, int]]:
         by = outcome.get("model") or f"[{row.runtime or 'unknown runtime'}]"
         models = counted.setdefault(row.project, {})
         models[by] = models.get(by, 0) + 1
+    for answer in answers:
+        if answer.run is None:
+            models = counted.setdefault(answer.project, {})
+            models[answer.model] = models.get(answer.model, 0) + 1
     return counted
 
 
@@ -132,15 +139,21 @@ def as_data(row: ModelChoice) -> dict[str, Any]:
 
 
 def board(names: Iterable[str], choices: Iterable[ModelChoice],
-          instructions: Iterable[Instruction]) -> list[dict[str, Any]]:
+          instructions: Iterable[Instruction],
+          answers: Iterable[AppAnswer] = ()) -> list[dict[str, Any]]:
     """Every rostered app in the roster's order, undecided ones included, then
-    any app with a choice the roster does not name."""
-    stands, used = standing(choices), uses(instructions)
+    any app with a choice the roster does not name. `measured` is the newest
+    measurement of each model for the app, whichever is chosen."""
+    answers = tuple(answers)
+    stands, used = standing(choices), uses(instructions, answers)
+    measured: dict[str, list[dict[str, Any]]] = {}
+    for (app, _, _), result in results(answers).items():
+        measured.setdefault(app, []).append(result)
     names = tuple(names)
     return [{"project": name, "rostered": name in names,
              "state": CHOSEN if name in stands else UNDECIDED,
              "choice": as_data(stands[name]) if name in stands else None,
-             "uses": used.get(name, {})}
+             "uses": used.get(name, {}), "measured": measured.get(name, [])}
             for name in (*names, *(p for p in sorted(stands) if p not in names))]
 
 
@@ -182,7 +195,8 @@ def register(app: Any, names: Any = None, sessions: Any = None) -> None:
         async with sessions() as session:
             made = (await session.execute(select(ModelChoice))).scalars().all()
             ran = (await session.execute(select(Instruction))).scalars().all()
-        apps = board(known(), made, ran)
+            answered = (await session.execute(select(AppAnswer))).scalars().all()
+        apps = board(known(), made, ran, answered)
         return {"apps": apps, "count": len(apps)}
 
     @app.get("/v1/model-choices/{project}")
@@ -193,7 +207,9 @@ def register(app: Any, names: Any = None, sessions: Any = None) -> None:
                 ModelChoice.project == project))).scalars().all()
             ran = (await session.execute(select(Instruction).where(
                 Instruction.project == project))).scalars().all()
-        row = next((r for r in board(known(), made, ran) if r["project"] == project), None)
+            answered = (await session.execute(select(AppAnswer).where(
+                AppAnswer.project == project))).scalars().all()
+        row = next((r for r in board(known(), made, ran, answered) if r["project"] == project), None)
         if row is None:
             raise HTTPException(status_code=404, detail=f"{project!r} is not on the roster")
         history = [as_data(r) for r in sorted(made, key=lambda r: r.id or 0, reverse=True)]
