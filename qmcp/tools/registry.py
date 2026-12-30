@@ -13,6 +13,12 @@ from typing import Any
 from qmcp.schemas.mcp import ToolDefinition
 
 
+def _origin(handler: Callable[..., Any]) -> str:
+    """Where a handler is defined, as `module.name`."""
+    name = getattr(handler, "__qualname__", type(handler).__name__)
+    return f"{getattr(handler, '__module__', '')}.{name}"
+
+
 @dataclass
 class Tool:
     """A registered MCP tool."""
@@ -66,7 +72,9 @@ class ToolRegistry:
                 return params.get("message", "")
 
         `reads_only` declares that the tool reads from a service and changes
-        nothing there. Left out, the tool is published as not declared.
+        nothing there. Left out, the tool is published as not declared. A name
+        another function holds is refused; the same function may register again,
+        as it does when its module is reloaded.
         """
 
         def decorator(
@@ -79,6 +87,9 @@ class ToolRegistry:
                 input_schema=input_schema or {},
                 reads_only=reads_only,
             )
+            held = self._tools.get(name)
+            if held is not None and _origin(held.handler) != _origin(func):
+                raise ValueError(f"{name} is already registered, by {_origin(held.handler)}")
             self._tools[name] = tool
             return func
 

@@ -17,6 +17,7 @@ one of them.
 
 - [`setup/tool-server.md`](setup/tool-server.md): serve, connect a caller, answer what is waiting
 - [`tools.md`](tools.md): tool discovery, invocation and history
+- [`changing-tools.md`](changing-tools.md): adding, changing or removing a tool or a route, and what prevents a wrong call
 - [`human_in_loop.md`](human_in_loop.md): the human queue's API and lifecycle
 - [`client.md`](client.md): the Python client
 
