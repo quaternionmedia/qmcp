@@ -40,7 +40,7 @@ one of them.
 ## Flow host
 
 - [`setup/flows.md`](setup/flows.md): run the cookbook's flows in Docker
-- [`integrations/alfred.md`](integrations/alfred.md): alfred's renders and captions, behind a person's approval
+- [`integrations/alfred.md`](integrations/alfred.md): alfred's renders and captions behind a person's approval, and a long recording's transcript cut into excerpts a person chooses
 - [`integrations/apothecary.md`](integrations/apothecary.md): apothecary's parts, sites and jobs, read
 - [`integrations/family.md`](integrations/family.md): a family's hub, its members and its deliveries, read
 - [`integrations/agent-host-protocol.md`](integrations/agent-host-protocol.md): the Agent Host Protocol, as a client and as a host
