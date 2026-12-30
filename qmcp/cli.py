@@ -3116,7 +3116,7 @@ def localmodel_check() -> None:
 
     check = look()
     click.echo(f"  installer:  {check.installer or 'none found'}")
-    click.echo(f"  ollama:     {check.ollama or 'not installed'}")
+    click.echo(f"  ollama:     {check.installed}")
     click.echo(f"  models dir: {check.models_dir or 'not set'}")
     click.echo(f"  gpu:        {check.gpu or 'none reported'}"
                + (f" ({check.vram_mb} MB)" if check.vram_mb else ""))

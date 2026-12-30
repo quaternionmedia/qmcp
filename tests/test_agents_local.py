@@ -13,7 +13,7 @@ import httpx
 
 from qmcp.integrations.agents import Brief, Turn
 from qmcp.integrations.agents.adapters import ollama
-from qmcp.localmodel import ENDPOINT, MODEL
+from qmcp.localmodel import ENDPOINT, MODEL, MODEL_DIGEST
 
 
 def _reads(tool, **arguments):
@@ -310,6 +310,29 @@ def _tags(*names):
 
 def test_a_service_serving_the_pinned_model_is_ready():
     assert ollama.Runtime(client=_tags(MODEL, "other:1b")).ready() is None
+
+
+def _digests(**digests):
+    def answer(request):
+        if request.url.path == "/api/chat":
+            return httpx.Response(200, json={"message": {"content": "It is done."}})
+        return httpx.Response(200, json={"models": [
+            {"name": name, "digest": digest} for name, digest in digests.items()]})
+    return httpx.Client(transport=httpx.MockTransport(answer))
+
+
+def test_a_service_serving_another_model_under_the_pinned_name_is_not_ready():
+    """Mutation: compare names alone and this fails."""
+    reason = ollama.Runtime(client=_digests(**{MODEL: "f" * 64})).ready()
+    assert "f" * 12 in reason and MODEL_DIGEST[:12] in reason
+    assert ollama.Runtime(client=_digests(**{MODEL: MODEL_DIGEST})).ready() is None
+
+
+def test_the_digest_that_was_served_is_kept_with_the_run(tmp_path):
+    """Mutation: leave the digest out of the detail and this fails."""
+    runtime = ollama.Runtime(client=_digests(**{MODEL: MODEL_DIGEST}))
+    assert runtime.ready() is None
+    assert runtime.run(_brief(_project(tmp_path))).detail["digest"] == MODEL_DIGEST
 
 
 def test_a_service_without_the_pinned_model_says_how_to_get_it():
