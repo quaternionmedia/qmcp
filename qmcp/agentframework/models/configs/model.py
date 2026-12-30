@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from .base import Any, Field, SQLModel
 from ..enums import (
     ModelAvailability,
     ModelCapabilityType,
@@ -11,6 +10,7 @@ from ..enums import (
     ModelTier,
     PricingUnit,
 )
+from .base import Any, Field, SQLModel
 
 
 class ModelPricing(SQLModel):

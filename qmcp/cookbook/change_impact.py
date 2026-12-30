@@ -16,7 +16,6 @@ from pydantic import BaseModel, Field
 
 from qmcp.cookbook.steps import AgentPipeline, AgentStep
 
-
 # ---------------------------------------------------------------------------
 # Output models
 # ---------------------------------------------------------------------------

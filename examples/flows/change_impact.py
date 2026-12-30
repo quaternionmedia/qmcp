@@ -19,8 +19,6 @@ import os
 from metaflow import FlowSpec, Parameter, current, step
 
 from qmcp.cookbook import FlowPersistence, LocalLLMConfig
-from qmcp.localmodel import MODEL as LOCAL_MODEL
-
 
 # ---------------------------------------------------------------------------
 # Output models and pipeline
@@ -30,7 +28,6 @@ from qmcp.localmodel import MODEL as LOCAL_MODEL
 # descriptions, and keeping them in this file made them unimportable without
 # Metaflow -- which fails on Windows at `import fcntl`. Re-exported so anything
 # already importing them from this module keeps working.
-
 from qmcp.cookbook.change_impact import (  # noqa: E402, F401 -- re-exported
     CHANGE_IMPACT_PIPELINE,
     ChangeSummary,
@@ -41,7 +38,7 @@ from qmcp.cookbook.change_impact import (  # noqa: E402, F401 -- re-exported
     TestCase,
     TestPlan,
 )
-
+from qmcp.localmodel import MODEL as LOCAL_MODEL
 
 # ---------------------------------------------------------------------------
 # Metaflow flow

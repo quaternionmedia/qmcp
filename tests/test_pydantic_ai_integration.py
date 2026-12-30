@@ -188,15 +188,15 @@ class TestIntegrationExports:
     def test_all_exports_available(self):
         """Test that all expected exports are available."""
         from qmcp.integrations.pydantic_ai import (  # noqa: F401 -- the import is the assertion
-            model_to_pydantic_ai,
-            get_model_settings,
-            get_usage_limits,
-            estimate_cost,
-            create_agent,
-            create_agent_from_config,
+            PYDANTIC_AI_AVAILABLE,
             AgentBuilder,
             QMCPToolset,
-            PYDANTIC_AI_AVAILABLE,
+            create_agent,
+            create_agent_from_config,
+            estimate_cost,
+            get_model_settings,
+            get_usage_limits,
+            model_to_pydantic_ai,
         )
 
         # All should be importable

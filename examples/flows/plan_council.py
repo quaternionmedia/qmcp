@@ -22,9 +22,8 @@ from metaflow import FlowSpec, Parameter, current, step
 from pydantic import BaseModel, Field
 
 from qmcp.cookbook import FlowPersistence, LocalLLMConfig, MCPToolInvoker, build_local_agent
-from qmcp.localmodel import MODEL as LOCAL_MODEL
 from qmcp.cookbook.steps import AgentStep
-
+from qmcp.localmodel import MODEL as LOCAL_MODEL
 
 # ---------------------------------------------------------------------------
 # Output models

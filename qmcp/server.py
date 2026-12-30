@@ -15,8 +15,8 @@ a human request.
 import sys
 import time
 from contextlib import asynccontextmanager
-from typing import Any
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query, Request, status
 from sqlmodel import select
@@ -26,20 +26,14 @@ from qmcp.config import get_settings
 from qmcp.db import HumanRequest, HumanResponse, ToolInvocation, get_session, init_db
 from qmcp.db.engine import close_db
 from qmcp.db.models import HumanRequestStatus, Instruction, InvocationDoor, InvocationStatus
+from qmcp.instructions import answered, roster_names
+from qmcp.instructions.service import register as register_instructions
+from qmcp.integrations.agents.host import register as register_agent_host
+from qmcp.integrations.voice.service import register as register_voice
 from qmcp.log import configure_logging, get_logger
 from qmcp.metrics import metrics, record_hitl_request, record_tool_invocation
 from qmcp.middleware import RequestTracingMiddleware
 from qmcp.orchestration_service import register as register_orchestration
-from qmcp.threads.cache import DEFAULT_ROOT as THREAD_CACHE
-from qmcp.threads.service import register as register_threads
-from qmcp.integrations.voice.service import register as register_voice
-from qmcp.instructions import answered, roster_names
-from qmcp.instructions.service import register as register_instructions
-from qmcp.integrations.agents.host import register as register_agent_host
-from qmcp.surfaces import register as register_surfaces
-from qmcp.topology_designs import register as register_topology_designs
-from qmcp.topology_service import register as register_topology
-from qmcp.topology_service import register_readings as register_topology_readings
 from qmcp.schemas.mcp import (
     HumanRequestCreate,
     HumanRequestListResponse,
@@ -51,9 +45,14 @@ from qmcp.schemas.mcp import (
     ToolInvokeResponse,
     ToolListResponse,
 )
-
+from qmcp.surfaces import register as register_surfaces
+from qmcp.threads.cache import DEFAULT_ROOT as THREAD_CACHE
+from qmcp.threads.service import register as register_threads
 from qmcp.tools import published_registry
 from qmcp.tools.context import acting
+from qmcp.topology_designs import register as register_topology_designs
+from qmcp.topology_service import register as register_topology
+from qmcp.topology_service import register_readings as register_topology_readings
 
 tool_registry = published_registry()
 

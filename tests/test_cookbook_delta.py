@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from pydantic import BaseModel
 
 from qmcp.cookbook.delta import (
@@ -29,8 +30,6 @@ from qmcp.cookbook.delta import (
     to_delta,
 )
 from qmcp.cookbook.steps import AgentStep, StepResult
-
-import pytest
 
 
 class Summary(BaseModel):

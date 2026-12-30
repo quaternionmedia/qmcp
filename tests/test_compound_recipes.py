@@ -9,7 +9,6 @@ from click.testing import CliRunner
 
 from qmcp.cli import cli
 
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FLOW_DIR = REPO_ROOT / "examples" / "flows"
 

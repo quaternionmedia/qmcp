@@ -9,8 +9,8 @@ import json
 
 import pytest
 
-from qmcp.agentframework.models.enums import TopologyType
 from qmcp import topology_view as tv
+from qmcp.agentframework.models.enums import TopologyType
 from qmcp.orchestration import REFUSED
 from qmcp.topology_view import (
     BLACK_BOX,

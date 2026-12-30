@@ -133,8 +133,8 @@ def render(declared: dict[str, Any]) -> str:
         elif need:
             lines += [
                 f"  The paid work would need {need} call(s) against {service}.",
-                f"  Re-issue with that number to permit them. Consent does not",
-                f"  carry forward, so this is asked every time.",
+                "  Re-issue with that number to permit them. Consent does not",
+                "  carry forward, so this is asked every time.",
             ]
         else:
             lines.append("  There is no paid work to do.")

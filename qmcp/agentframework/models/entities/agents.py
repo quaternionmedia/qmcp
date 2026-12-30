@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from ..configs import AgentCapability
+from ..enums import AgentRole, HealthStatus, SkillCategory
 from .base import (
-    Any,
+    JSON,
     UUID,
+    Any,
     Column,
     Field,
-    JSON,
     SQLModel,
     datetime,
     field_validator,
@@ -15,8 +17,6 @@ from .base import (
     uuid4,
     validate_identifier,
 )
-from ..enums import AgentRole, HealthStatus, SkillCategory
-from ..configs import AgentCapability
 
 
 class AgentType(SQLModel, table=True):

@@ -241,8 +241,8 @@ def plan(check: Check, models_dir: str | None = None) -> Plan:
 
     made.steps.append((
         f'setx OLLAMA_MODELS "{target}"',
-        f"keep the weights on a drive with room; without this they go to the "
-        f"user profile on the system drive"))
+        "keep the weights on a drive with room; without this they go to the "
+        "user profile on the system drive"))
     made.steps.append((
         f'$env:OLLAMA_MODELS = "{target}"',
         "and in this shell, because setx only affects new ones"))
