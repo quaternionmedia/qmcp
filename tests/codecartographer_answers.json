@@ -1,0 +1,522 @@
+{
+ "_source": "codecartographer's own answers, read from one serving commit 0eb0b72; the projects and constructs are cut to a few",
+ "/show/subjects": {
+  "status": 200,
+  "message": "Success",
+  "results": {
+   "families": [
+    {
+     "name": "commons",
+     "drives": "the public \u2014 open information a community reads and adds to: maps, records, public data",
+     "within": null,
+     "subfamilies": [],
+     "members": 1,
+     "all_members": 1,
+     "hue": "#cf8ce0"
+    },
+    {
+     "name": "core",
+     "drives": "the corpus and its tooling \u2014 governance, the archive, the deltas, the maps, the language data",
+     "within": null,
+     "subfamilies": [],
+     "members": 7,
+     "all_members": 7,
+     "hue": "#74a8f6"
+    },
+    {
+     "name": "games",
+     "drives": "play \u2014 a game somebody plays: its rules, its world, its loop, and the server it is played on",
+     "within": null,
+     "subfamilies": [],
+     "members": 7,
+     "all_members": 7,
+     "hue": "#73c886"
+    },
+    {
+     "name": "infra",
+     "drives": "where a thing runs, and how it is reached \u2014 ingress, identity, storage, DNS, observability, the network path",
+     "within": null,
+     "subfamilies": [],
+     "members": 5,
+     "all_members": 5,
+     "hue": "#98a7bc"
+    },
+    {
+     "name": "instruments",
+     "drives": "the sound \u2014 looping, synthesis, tempo, remote control surfaces",
+     "within": "performing",
+     "subfamilies": [],
+     "members": 10,
+     "all_members": 10,
+     "hue": "#43c6bf"
+    },
+    {
+     "name": "irl",
+     "drives": "matter \u2014 a thing somebody builds, holds or installs: parts, boards, enclosures, and the firmware that makes one work",
+     "within": null,
+     "subfamilies": [],
+     "members": 9,
+     "all_members": 9,
+     "hue": "#dd9b63"
+    },
+    {
+     "name": "performer-display",
+     "drives": "the performer \u2014 what a player reads while playing",
+     "within": "performing",
+     "subfamilies": [],
+     "members": 3,
+     "all_members": 3,
+     "hue": "#a693f3"
+    },
+    {
+     "name": "performing",
+     "drives": "a show \u2014 what an audience sees and hears, and the video made before and after it",
+     "within": null,
+     "subfamilies": [
+      "instruments",
+      "performer-display",
+      "show-control"
+     ],
+     "members": 2,
+     "all_members": 22,
+     "hue": "#f2aa4c"
+    },
+    {
+     "name": "show-control",
+     "drives": "the room \u2014 cues, lighting, sound and video playback, audio transport",
+     "within": "performing",
+     "subfamilies": [],
+     "members": 8,
+     "all_members": 8,
+     "hue": "#f0708f"
+    }
+   ],
+   "projects": [
+    {
+     "name": "qmcp",
+     "families": [
+      "core"
+     ],
+     "governed": true,
+     "phase": "v0.0.1",
+     "description": "Quaternion MCP",
+     "views": [
+      "estate",
+      "code",
+      "system"
+     ]
+    },
+    {
+     "name": "rad",
+     "families": [
+      "core"
+     ],
+     "governed": true,
+     "phase": "v0.0.1",
+     "description": "QM's default radial menu: an interaction contract, conformance vectors and a single-file web reference",
+     "views": [
+      "estate",
+      "code",
+      "system"
+     ]
+    },
+    {
+     "name": "rad-godot",
+     "families": [
+      "games"
+     ],
+     "governed": false,
+     "phase": "n/a",
+     "description": "rad, the radial menu, as a Godot addon: the contract's vectors replayed in GDScript.",
+     "views": [
+      "estate",
+      "code",
+      "system"
+     ]
+    },
+    {
+     "name": "moat",
+     "families": [
+      "infra"
+     ],
+     "governed": false,
+     "phase": "v0.0.0",
+     "description": "simple reverse proxy with Traefik",
+     "views": [
+      "estate",
+      "code",
+      "system"
+     ]
+    },
+    {
+     "name": "ztgui",
+     "families": [
+      "infra"
+     ],
+     "governed": false,
+     "phase": "n/a",
+     "description": "Zeroteir Gui",
+     "views": [
+      "estate",
+      "code",
+      "system"
+     ]
+    },
+    {
+     "name": "apothecary",
+     "families": [
+      "irl"
+     ],
+     "governed": true,
+     "phase": "v0.0.2",
+     "description": "OpenSCAD generation toolkit and curated printable parts, composed from Python",
+     "views": [
+      "estate",
+      "code",
+      "system"
+     ]
+    }
+   ],
+   "unstated": 1,
+   "private": 9,
+   "provenance": {
+    "source": "governance/qm/families.json",
+    "commit": "bd155fc",
+    "schema": 2,
+    "generated_at": "2026-10-24T14:49:28Z",
+    "overridden": false
+   },
+   "notes": []
+  }
+ },
+ "/capabilities/data": {
+  "status": 200,
+  "message": "Success",
+  "results": {
+   "source": "governance\\qm\\ci\\capability-registry.yaml",
+   "rungs": [
+    "design",
+    "deployment",
+    "execution",
+    "monitoring"
+   ],
+   "capabilities": [
+    {
+     "id": "qmcp/governed",
+     "title": "The governed seam",
+     "repo": "quaternionmedia/qmcp",
+     "phase": "execution",
+     "stated_on": "2026-08-25",
+     "what": "One door a model's output comes through: a fixed sequence of total stages around exactly one call to something with no halting guarantee, budgeted before and bounded after, ending at the human-in-the-loop queue.",
+     "cannot_see": "Whether a draft it produced was any good, and whether the person who answered the queue entry read it. Both are the point of the seam and neither is visible from here.",
+     "evidence": {
+      "design": "records/DRAFT-shrink-the-black-box.md",
+      "deployment": "uv run qmcp topology show governed --level 2",
+      "execution": "quaternionmedia/qmcp/ask/governed-",
+      "monitoring": "unknown"
+     }
+    },
+    {
+     "id": "qmcp/declared-commands",
+     "title": "Every declared command resolves",
+     "repo": "quaternionmedia/qmcp",
+     "phase": "monitoring",
+     "stated_on": "2026-08-25",
+     "what": "A check that every `uv run qmcp ...` named in that package, its docs, its README or its quickstart dispatches to something. The deployment rung of clause 4, implemented for one package.",
+     "cannot_see": "A command named in a place it does not scan -- `tests/` is excluded on purpose -- and whether a command that resolves does anything useful.",
+     "evidence": {
+      "design": "records/DRAFT-a-capability-has-four-phases.md",
+      "deployment": "uv run qmcp test tests/test_declared_commands.py",
+      "execution": "quaternionmedia/qmcp/invocation/",
+      "monitoring": ".github/workflows/tests.yml"
+     }
+    },
+    {
+     "id": "dossier/trim",
+     "title": "Trimming branches main already has",
+     "repo": "quaternionmedia/dossier",
+     "phase": "execution",
+     "stated_on": "2026-08-25",
+     "what": "A sweep of one clone's local branches, listing what is already an ancestor of the default branch and removing it only when told. Its result is one delta.",
+     "cannot_see": "Whether a branch it left alone is spent. A squash or rebase merge leaves no ancestry link, so the sweep under-removes and says so.",
+     "evidence": {
+      "design": "records/DRAFT-deltas-compose.md",
+      "deployment": "uv run dossier trim dossier",
+      "execution": "quaternionmedia/dossier/delta/trim-",
+      "monitoring": "unknown"
+     }
+    },
+    {
+     "id": "dossier/harness-queue",
+     "title": "The harness queue, whole",
+     "repo": "quaternionmedia/dossier",
+     "phase": "execution",
+     "stated_on": "2026-08-25",
+     "what": "A reading of what is waiting on a person that reports how many rows the harness held back, and distinguishes none held back from nobody said.",
+     "cannot_see": "Whether anybody answers the questions it surfaces. A queue that is read and never acted on renders exactly like one that is.",
+     "evidence": {
+      "design": "perspectives/2026-08-25-defects-between-two-green-suites.md",
+      "deployment": "uv run dossier harness ingest",
+      "execution": "quaternionmedia/dossier/invocation/",
+      "monitoring": "unknown"
+     }
+    }
+   ],
+   "unmeasured": 3,
+   "caveat": "Every edge here was declared in the registry; nothing was added to make the graph connected. A pointer is where to look, never what was found -- this window runs no command and resolves no address, so a capability naming a command that does not exist draws like one that works. 3 rung(s) name no evidence and draw nothing at all."
+  }
+ },
+ "/lexicon/constructs": {
+  "status": 200,
+  "message": "list_constructs - Success",
+  "results": {
+   "constructs": [
+    {
+     "id": "type.class",
+     "name": "Class",
+     "gloss": "Data and the behaviour that acts on it, declared as one thing.",
+     "facet": false,
+     "languages": [
+      "c",
+      "rust",
+      "python"
+     ]
+    },
+    {
+     "id": "meta.macro",
+     "name": "Macro definition",
+     "gloss": "A rule that rewrites source before it is compiled.",
+     "facet": false,
+     "languages": [
+      "c",
+      "rust"
+     ]
+    },
+    {
+     "id": "meta.macro-call",
+     "name": "Macro invocation",
+     "gloss": "A use of a macro that produces items where it stands.",
+     "facet": false,
+     "languages": [
+      "c",
+      "rust"
+     ]
+    },
+    {
+     "id": "control.loop",
+     "name": "Loop",
+     "gloss": "Repeating a body until a condition or an iterator ends it.",
+     "facet": false,
+     "languages": [
+      "c",
+      "rust",
+      "python"
+     ]
+    },
+    {
+     "id": "memory.unsafe",
+     "name": "Unchecked memory access",
+     "gloss": "Code the compiler does not prove memory-safe.",
+     "facet": true,
+     "languages": [
+      "c",
+      "rust"
+     ]
+    },
+    {
+     "id": "memory.volatile",
+     "name": "Volatile access",
+     "gloss": "A read or write that must happen exactly as written \u2014 a device register, memory shared with an interrupt.",
+     "facet": true,
+     "languages": [
+      "c",
+      "rust"
+     ]
+    }
+   ],
+   "languages": [
+    "c",
+    "rust",
+    "python",
+    "assembly",
+    "linker"
+   ],
+   "source": "codecarto/data/constructs.yaml",
+   "caveat": "Each language's tokens come from its hand-authored lexicon and each parser kind from what that language's parser emits; the join is codecarto/data/constructs.yaml. It compares how languages *write* a construct, not what their compilers do with it, and a language with no spelling is drawn with its note rather than left out. A layer's number, and so its colour, ranks it within one language's own lexicon: the same colour in two languages is the same rank, not the same distance from the machine."
+  }
+ },
+ "/lexicon/chrestomathy/memory.volatile": {
+  "status": 200,
+  "message": "get_chrestomathy - Success",
+  "results": {
+   "construct": {
+    "id": "memory.volatile",
+    "name": "Volatile access",
+    "gloss": "A read or write that must happen exactly as written \u2014 a device register, memory shared with an interrupt.",
+    "facet": true,
+    "look": null
+   },
+   "languages": [
+    {
+     "language": "c",
+     "display_name": "C",
+     "has_lexicon": true,
+     "tokens": [
+      {
+       "token": "volatile",
+       "contexts": [
+        {
+         "kind": "keyword",
+         "layer_ordinal": 0,
+         "layer_name": "Storage & memory placement",
+         "group": "access qualifier",
+         "role": "",
+         "since": ""
+        }
+       ]
+      }
+     ],
+     "kinds": [],
+     "carried_by": [
+      "qualifier volatile"
+     ],
+     "note": "A type qualifier: every access through such an lvalue is a side effect."
+    },
+    {
+     "language": "rust",
+     "display_name": "Rust",
+     "has_lexicon": true,
+     "tokens": [],
+     "kinds": [],
+     "carried_by": [],
+     "note": "No keyword: core::ptr::read_volatile and write_volatile, chosen per access rather than per type."
+    },
+    {
+     "language": "python",
+     "display_name": "Python",
+     "has_lexicon": true,
+     "tokens": [],
+     "kinds": [],
+     "carried_by": [],
+     "note": "constructs.yaml records no Python spelling of volatile access."
+    },
+    {
+     "language": "assembly",
+     "display_name": "Assembly",
+     "has_lexicon": false,
+     "tokens": [],
+     "kinds": [],
+     "carried_by": [],
+     "note": "constructs.yaml records no Assembly spelling of volatile access."
+    },
+    {
+     "language": "linker",
+     "display_name": "Linker script",
+     "has_lexicon": false,
+     "tokens": [],
+     "kinds": [],
+     "carried_by": [],
+     "note": "constructs.yaml records no Linker script spelling of volatile access."
+    }
+   ],
+   "source": "codecarto/data/constructs.yaml",
+   "caveat": "Each language's tokens come from its hand-authored lexicon and each parser kind from what that language's parser emits; the join is codecarto/data/constructs.yaml. It compares how languages *write* a construct, not what their compilers do with it, and a language with no spelling is drawn with its note rather than left out. A layer's number, and so its colour, ranks it within one language's own lexicon: the same colour in two languages is the same rank, not the same distance from the machine."
+  }
+ },
+ "/lexicon/chrestomathy/nothing": {
+  "status": 200,
+  "message": "Success",
+  "results": {
+   "unreadable": true,
+   "problem": "no construct named 'nothing' in the vocabulary",
+   "remedy": "choose one of: callable.function, callable.method, type.product, type.union, type.enumeration, type.sum, type.alias, type.interface, type.implementation, type.class, member.field, member.variant, member.associated, storage.constant, storage.static, storage.automatic, namespace.module, namespace.package, namespace.import, linkage.foreign-block, meta.macro, meta.macro-call, code.label, layout.section, layout.region, linkage.symbol, firmware.entry, control.loop, memory.unsafe, memory.volatile, memory.shared-mutable, layout.repr, linkage.export, linkage.extern, linkage.internal, firmware.interrupt, firmware.panic-handler, exec.async, exec.compile-time, asm.inline",
+   "where": "constructs.yaml"
+  }
+ },
+ "/estate/seams": {
+  "status": 200,
+  "message": "Success",
+  "results": {
+   "seams": [
+    {
+     "name": "harness",
+     "role": "the work, and the only source of it",
+     "ok": true,
+     "where": "http://127.0.0.1:3141/v1/topology/encoding",
+     "schema": 1,
+     "detail": "4 encoding channel(s) declared",
+     "problem": "",
+     "remedy": "",
+     "routes": [
+      "/topology/gjgf",
+      "/topology/available",
+      "/topology/data"
+     ],
+     "panel": "topology-panel"
+    },
+    {
+     "name": "corpus",
+     "role": "what each named thing this estate can do has reached",
+     "ok": true,
+     "where": "governance\\qm\\ci\\capability-registry.yaml",
+     "schema": 1,
+     "detail": "4 capability declaration(s)",
+     "problem": "",
+     "remedy": "",
+     "routes": [
+      "/capabilities/gjgf",
+      "/capabilities/data"
+     ],
+     "panel": "capabilities-panel"
+    },
+    {
+     "name": "overview",
+     "role": "dossier's reading of the estate, drawn here",
+     "ok": false,
+     "where": "overview.json",
+     "schema": null,
+     "detail": "",
+     "problem": "no overview seam at overview.json. The producer writes it with `dossier overview --json`; point this window at it with DOSSIER_OVERVIEW_SEAM or place it in the working directory.",
+     "remedy": "the producer writes it with `dossier overview --json`; point this window at it with DOSSIER_OVERVIEW_SEAM",
+     "routes": [
+      "/overview/gjgf",
+      "/overview/data"
+     ],
+     "panel": "overview-panel"
+    },
+    {
+     "name": "families",
+     "role": "every family and project the corpus names, drawn",
+     "ok": true,
+     "where": "governance/qm/families.json",
+     "schema": 2,
+     "detail": "9 families at bd155fc",
+     "problem": "",
+     "remedy": "",
+     "routes": [
+      "/show/subjects",
+      "/show/index/gjgf",
+      "/show/family/{name}/gjgf",
+      "/show/project/{name}/gjgf",
+      "/show/project/{name}/views"
+     ],
+     "panel": "show-panel"
+    },
+    {
+     "name": "prose",
+     "role": "the archive's conversations, read as topics",
+     "ok": false,
+     "where": "http://127.0.0.1:1414/health",
+     "schema": null,
+     "detail": "",
+     "problem": "nothing is answering at http://127.0.0.1:1414",
+     "remedy": "start it with `uv run qm dashboard --start prose`",
+     "routes": [],
+     "panel": ""
+    }
+   ],
+   "live": 3,
+   "caveat": "3 of 5 seam(s) identified itself; the rest say what would bring them up"
+  }
+ }
+}

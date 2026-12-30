@@ -119,6 +119,14 @@ says. Configured by `QMCP_DOSSIER_URL`. Every tool reads.
 
 **Status**: Tested against a stand-in holding dossier's own answers.
 
+### [codecartographer](codecartographer.md)
+
+Reads codecartographer over its HTTP API: the projects on its map, their
+families and capabilities, and how each language writes a construct.
+Configured by `QMCP_CODECARTOGRAPHER_URL`. Every tool reads.
+
+**Status**: Tested against a stand-in holding codecartographer's own answers.
+
 ### [Family hubs](family.md)
 
 Reads a family's hub over the routes `family/1` gives every hub. Provides:

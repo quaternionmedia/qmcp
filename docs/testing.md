@@ -71,6 +71,7 @@ as one.
 | apothecary | a stand-in in `tests/test_apothecary_tools.py`, behind `httpx.MockTransport` | `tests/apothecary_answers.json`, an apothecary's own answers |
 | looksatwords | a stand-in in `tests/test_looksatwords_tools.py`, behind `httpx.MockTransport` | `tests/looksatwords_answers.json`, looksatwords' own answers |
 | dossier | a stand-in in `tests/test_dossier_tools.py`, behind `httpx.MockTransport` | `tests/dossier_answers.json`, dossier's own answers |
+| codecartographer | a stand-in in `tests/test_codecartographer_tools.py`, behind `httpx.MockTransport` | `tests/codecartographer_answers.json`, codecartographer's own answers, cut to a few rows |
 | a family's hub | `tests/family_hubs.py`: hearth's coordinator and members on loopback sockets, as a hub that hosts its members, one with a push and a pull member beside it, and one fired on a beat | `hearth.conformance.check_hub`, at the hearth commit `pyproject.toml` pins (`tests/test_family_hubs.py`) |
 | the local model service | `httpx.MockTransport` answering `/api/chat` (`tests/test_agents_local.py`), or the model itself with `-m local_model` | the shape the Ollama adapter reads |
 
