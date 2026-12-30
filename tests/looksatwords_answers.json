@@ -1,0 +1,1189 @@
+{
+ "_source": "looksatwords' own answers, read from one serving commit 9c36a24 that analysed three invented conversations",
+ "/api/conversations": [
+  {
+   "id": 1,
+   "title": "Planning the spring show",
+   "created_at": "2026-12-30T04:19:11.983511",
+   "total_duration": 210.0,
+   "speaker_count": 2,
+   "thread_count": 8,
+   "tangent_count": 1
+  },
+  {
+   "id": 2,
+   "title": "The broken printer",
+   "created_at": "2026-12-30T04:19:12.804735",
+   "total_duration": 90.0,
+   "speaker_count": 2,
+   "thread_count": 5,
+   "tangent_count": 0
+  },
+  {
+   "id": 3,
+   "title": "Choosing a paint",
+   "created_at": "2026-12-30T04:19:13.659146",
+   "total_duration": 90.0,
+   "speaker_count": 3,
+   "thread_count": 6,
+   "tangent_count": 0
+  }
+ ],
+ "/api/conversations/1": {
+  "title": "Planning the spring show",
+  "id": 1,
+  "speakers": {
+   "Maya": {
+    "color": "#ff6b6b",
+    "index": 0,
+    "contributions": 4
+   },
+   "Theo": {
+    "color": "#00d4ff",
+    "index": 1,
+    "contributions": 4
+   }
+  },
+  "tangents": [
+   {
+    "start_time": 90,
+    "end_time": 150,
+    "tangent_type": "resolved",
+    "topics": [],
+    "start_text": "Theo: By the way, did anyone feed the cat?",
+    "resolution_text": "Theo: Back to the lighting budget, we could rent four lamps."
+   }
+  ],
+  "harness_thread_id": null,
+  "created_at": "2026-12-30T04:19:11.983511",
+  "text": "Maya: The spring show opens in April and the lighting budget is still open.\nTheo: The lighting budget covers twelve lamps, and the show needs sixteen.\nMaya: Sixteen lamps is too many for the theatre.\nTheo: By the way, did anyone feed the cat?\nMaya: Yes, the cat is fed.\nTheo: Back to the lighting budget, we could rent four lamps.\nMaya: Renting lamps is a great idea, I love it.\nTheo: Then the lighting budget is settled.",
+  "total_duration": 210.0,
+  "threads": [
+   {
+    "name": "Theatre",
+    "color": "#ff8cc8",
+    "points": [
+     {
+      "time": 0,
+      "intensity": 0.5,
+      "text": "Maya: The spring show opens in April and the lighting budget is still open.",
+      "speaker": "Maya",
+      "speakerInfo": {
+       "color": "#ff6b6b",
+       "index": 0,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     },
+     {
+      "time": 30,
+      "intensity": 0.5,
+      "text": "Theo: The lighting budget covers twelve lamps, and the show needs sixteen.",
+      "speaker": "Theo",
+      "speakerInfo": {
+       "color": "#00d4ff",
+       "index": 1,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     },
+     {
+      "time": 60,
+      "intensity": 0.8,
+      "text": "Maya: Sixteen lamps is too many for the theatre.",
+      "speaker": "Maya",
+      "speakerInfo": {
+       "color": "#ff6b6b",
+       "index": 0,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     },
+     {
+      "time": 90,
+      "intensity": 0.5,
+      "text": "Theo: By the way, did anyone feed the cat?",
+      "speaker": "Theo",
+      "speakerInfo": {
+       "color": "#00d4ff",
+       "index": 1,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     },
+     {
+      "time": 120,
+      "intensity": 0.35,
+      "text": "Maya: Yes, the cat is fed.",
+      "speaker": "Maya",
+      "speakerInfo": {
+       "color": "#ff6b6b",
+       "index": 0,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 0.597,
+       "pos": 0.403,
+       "compound": 0.4019
+      }
+     },
+     {
+      "time": 150,
+      "intensity": 0.35,
+      "text": "Theo: Back to the lighting budget, we could rent four lamps.",
+      "speaker": "Theo",
+      "speakerInfo": {
+       "color": "#00d4ff",
+       "index": 1,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     },
+     {
+      "time": 180,
+      "intensity": 0.35,
+      "text": "Maya: Renting lamps is a great idea, I love it.",
+      "speaker": "Maya",
+      "speakerInfo": {
+       "color": "#ff6b6b",
+       "index": 0,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 0.376,
+       "pos": 0.624,
+       "compound": 0.8519
+      }
+     },
+     {
+      "time": 210,
+      "intensity": 0.35,
+      "text": "Theo: Then the lighting budget is settled.",
+      "speaker": "Theo",
+      "speakerInfo": {
+       "color": "#00d4ff",
+       "index": 1,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     }
+    ],
+    "total_intensity": 3.7
+   },
+   {
+    "name": "Lighting",
+    "color": "#ff6b6b",
+    "points": [
+     {
+      "time": 0,
+      "intensity": 0.8,
+      "text": "Maya: The spring show opens in April and the lighting budget is still open.",
+      "speaker": "Maya",
+      "speakerInfo": {
+       "color": "#ff6b6b",
+       "index": 0,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     },
+     {
+      "time": 30,
+      "intensity": 0.6499999999999999,
+      "text": "Theo: The lighting budget covers twelve lamps, and the show needs sixteen.",
+      "speaker": "Theo",
+      "speakerInfo": {
+       "color": "#00d4ff",
+       "index": 1,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     },
+     {
+      "time": 150,
+      "intensity": 0.6499999999999999,
+      "text": "Theo: Back to the lighting budget, we could rent four lamps.",
+      "speaker": "Theo",
+      "speakerInfo": {
+       "color": "#00d4ff",
+       "index": 1,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     },
+     {
+      "time": 180,
+      "intensity": 0.35,
+      "text": "Maya: Renting lamps is a great idea, I love it.",
+      "speaker": "Maya",
+      "speakerInfo": {
+       "color": "#ff6b6b",
+       "index": 0,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 0.376,
+       "pos": 0.624,
+       "compound": 0.8519
+      }
+     },
+     {
+      "time": 210,
+      "intensity": 0.6499999999999999,
+      "text": "Theo: Then the lighting budget is settled.",
+      "speaker": "Theo",
+      "speakerInfo": {
+       "color": "#00d4ff",
+       "index": 1,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     }
+    ],
+    "total_intensity": 3.0999999999999996
+   },
+   {
+    "name": "Lamp",
+    "color": "#a8e6cf",
+    "points": [
+     {
+      "time": 30,
+      "intensity": 0.6499999999999999,
+      "text": "Theo: The lighting budget covers twelve lamps, and the show needs sixteen.",
+      "speaker": "Theo",
+      "speakerInfo": {
+       "color": "#00d4ff",
+       "index": 1,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     },
+     {
+      "time": 60,
+      "intensity": 0.6499999999999999,
+      "text": "Maya: Sixteen lamps is too many for the theatre.",
+      "speaker": "Maya",
+      "speakerInfo": {
+       "color": "#ff6b6b",
+       "index": 0,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     },
+     {
+      "time": 150,
+      "intensity": 0.6499999999999999,
+      "text": "Theo: Back to the lighting budget, we could rent four lamps.",
+      "speaker": "Theo",
+      "speakerInfo": {
+       "color": "#00d4ff",
+       "index": 1,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     },
+     {
+      "time": 180,
+      "intensity": 0.8,
+      "text": "Maya: Renting lamps is a great idea, I love it.",
+      "speaker": "Maya",
+      "speakerInfo": {
+       "color": "#ff6b6b",
+       "index": 0,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 0.376,
+       "pos": 0.624,
+       "compound": 0.8519
+      }
+     }
+    ],
+    "total_intensity": 2.75
+   },
+   {
+    "name": "Budget",
+    "color": "#00d4ff",
+    "points": [
+     {
+      "time": 0,
+      "intensity": 0.6499999999999999,
+      "text": "Maya: The spring show opens in April and the lighting budget is still open.",
+      "speaker": "Maya",
+      "speakerInfo": {
+       "color": "#ff6b6b",
+       "index": 0,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     },
+     {
+      "time": 30,
+      "intensity": 0.6499999999999999,
+      "text": "Theo: The lighting budget covers twelve lamps, and the show needs sixteen.",
+      "speaker": "Theo",
+      "speakerInfo": {
+       "color": "#00d4ff",
+       "index": 1,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     },
+     {
+      "time": 150,
+      "intensity": 0.6499999999999999,
+      "text": "Theo: Back to the lighting budget, we could rent four lamps.",
+      "speaker": "Theo",
+      "speakerInfo": {
+       "color": "#00d4ff",
+       "index": 1,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     },
+     {
+      "time": 210,
+      "intensity": 0.6499999999999999,
+      "text": "Theo: Then the lighting budget is settled.",
+      "speaker": "Theo",
+      "speakerInfo": {
+       "color": "#00d4ff",
+       "index": 1,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     }
+    ],
+    "total_intensity": 2.5999999999999996
+   },
+   {
+    "name": "Show",
+    "color": "#00ff88",
+    "points": [
+     {
+      "time": 0,
+      "intensity": 0.6499999999999999,
+      "text": "Maya: The spring show opens in April and the lighting budget is still open.",
+      "speaker": "Maya",
+      "speakerInfo": {
+       "color": "#ff6b6b",
+       "index": 0,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     },
+     {
+      "time": 30,
+      "intensity": 0.6499999999999999,
+      "text": "Theo: The lighting budget covers twelve lamps, and the show needs sixteen.",
+      "speaker": "Theo",
+      "speakerInfo": {
+       "color": "#00d4ff",
+       "index": 1,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     }
+    ],
+    "total_intensity": 1.2999999999999998
+   },
+   {
+    "name": "April",
+    "color": "#ffd93d",
+    "points": [
+     {
+      "time": 0,
+      "intensity": 0.6499999999999999,
+      "text": "Maya: The spring show opens in April and the lighting budget is still open.",
+      "speaker": "Maya",
+      "speakerInfo": {
+       "color": "#ff6b6b",
+       "index": 0,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     },
+     {
+      "time": 180,
+      "intensity": 0.5,
+      "text": "Maya: Renting lamps is a great idea, I love it.",
+      "speaker": "Maya",
+      "speakerInfo": {
+       "color": "#ff6b6b",
+       "index": 0,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 0.376,
+       "pos": 0.624,
+       "compound": 0.8519
+      }
+     }
+    ],
+    "total_intensity": 1.15
+   },
+   {
+    "name": "Cat",
+    "color": "#ffd3a5",
+    "points": [
+     {
+      "time": 90,
+      "intensity": 0.5,
+      "text": "Theo: By the way, did anyone feed the cat?",
+      "speaker": "Theo",
+      "speakerInfo": {
+       "color": "#00d4ff",
+       "index": 1,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 1.0,
+       "pos": 0.0,
+       "compound": 0.0
+      }
+     },
+     {
+      "time": 120,
+      "intensity": 0.5,
+      "text": "Maya: Yes, the cat is fed.",
+      "speaker": "Maya",
+      "speakerInfo": {
+       "color": "#ff6b6b",
+       "index": 0,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 0.597,
+       "pos": 0.403,
+       "compound": 0.4019
+      }
+     }
+    ],
+    "total_intensity": 1.0
+   },
+   {
+    "name": "Idea",
+    "color": "#fd6c9e",
+    "points": [
+     {
+      "time": 180,
+      "intensity": 0.95,
+      "text": "Maya: Renting lamps is a great idea, I love it.",
+      "speaker": "Maya",
+      "speakerInfo": {
+       "color": "#ff6b6b",
+       "index": 0,
+       "contributions": 4
+      },
+      "sentiment": {
+       "neg": 0.0,
+       "neu": 0.376,
+       "pos": 0.624,
+       "compound": 0.8519
+      }
+     }
+    ],
+    "total_intensity": 0.95
+   }
+  ],
+  "harness_source": null
+ },
+ "/api/conversations/1/analytics": {
+  "conversation_id": 1,
+  "aggregated": {
+   "total_messages": 8,
+   "total_words": 42,
+   "unique_words": 29,
+   "speaker_count": 2,
+   "average_words_per_message": 5.25,
+   "average_sentiment": {
+    "neg": 0.0,
+    "neu": 0.871625,
+    "pos": 0.12837500000000002,
+    "compound": 0.156725
+   },
+   "overall_sentiment": "positive",
+   "word_frequency": [
+    {
+     "word": "lighting",
+     "count": 4
+    },
+    {
+     "word": "budget",
+     "count": 4
+    },
+    {
+     "word": "lamp",
+     "count": 4
+    },
+    {
+     "word": "show",
+     "count": 2
+    },
+    {
+     "word": "open",
+     "count": 2
+    },
+    {
+     "word": "sixteen",
+     "count": 2
+    },
+    {
+     "word": "cat",
+     "count": 2
+    },
+    {
+     "word": "spring",
+     "count": 1
+    },
+    {
+     "word": "april",
+     "count": 1
+    },
+    {
+     "word": "still",
+     "count": 1
+    },
+    {
+     "word": "cover",
+     "count": 1
+    },
+    {
+     "word": "twelve",
+     "count": 1
+    },
+    {
+     "word": "need",
+     "count": 1
+    },
+    {
+     "word": "many",
+     "count": 1
+    },
+    {
+     "word": "theatre",
+     "count": 1
+    },
+    {
+     "word": "way",
+     "count": 1
+    },
+    {
+     "word": "anyone",
+     "count": 1
+    },
+    {
+     "word": "feed",
+     "count": 1
+    },
+    {
+     "word": "yes",
+     "count": 1
+    },
+    {
+     "word": "fed",
+     "count": 1
+    }
+   ],
+   "pos_distribution": {
+    "noun": 22,
+    "verb": 15,
+    "adjective": 7,
+    "adverb": 4,
+    "pronoun": 2,
+    "conjunction": 2,
+    "preposition": 3,
+    "interjection": 1
+   }
+  },
+  "sentiment_timeline": [
+   {
+    "time": 0.0,
+    "compound": 0.0,
+    "positive": 0.0,
+    "negative": 0.0,
+    "neutral": 1.0,
+    "speaker": "Maya"
+   },
+   {
+    "time": 30.0,
+    "compound": 0.0,
+    "positive": 0.0,
+    "negative": 0.0,
+    "neutral": 1.0,
+    "speaker": "Theo"
+   },
+   {
+    "time": 60.0,
+    "compound": 0.0,
+    "positive": 0.0,
+    "negative": 0.0,
+    "neutral": 1.0,
+    "speaker": "Maya"
+   },
+   {
+    "time": 90.0,
+    "compound": 0.0,
+    "positive": 0.0,
+    "negative": 0.0,
+    "neutral": 1.0,
+    "speaker": "Theo"
+   },
+   {
+    "time": 120.0,
+    "compound": 0.4019,
+    "positive": 0.403,
+    "negative": 0.0,
+    "neutral": 0.597,
+    "speaker": "Maya"
+   },
+   {
+    "time": 150.0,
+    "compound": 0.0,
+    "positive": 0.0,
+    "negative": 0.0,
+    "neutral": 1.0,
+    "speaker": "Theo"
+   },
+   {
+    "time": 180.0,
+    "compound": 0.8519,
+    "positive": 0.624,
+    "negative": 0.0,
+    "neutral": 0.376,
+    "speaker": "Maya"
+   },
+   {
+    "time": 210.0,
+    "compound": 0.0,
+    "positive": 0.0,
+    "negative": 0.0,
+    "neutral": 1.0,
+    "speaker": "Theo"
+   }
+  ],
+  "speaker_analytics": {
+   "Maya": {
+    "message_count": 4,
+    "total_words": 20,
+    "average_words_per_message": 5.0,
+    "average_sentiment": 0.31345,
+    "sentiment_label": "positive"
+   },
+   "Theo": {
+    "message_count": 4,
+    "total_words": 22,
+    "average_words_per_message": 5.5,
+    "average_sentiment": 0.0,
+    "sentiment_label": "neutral"
+   }
+  },
+  "nltk_available": true
+ },
+ "/api/collections": [
+  {
+   "id": 1,
+   "name": "Spring show",
+   "description": "Everything about the show",
+   "created_at": "2026-12-30T04:19:13.668328",
+   "updated_at": "2026-12-30T04:19:13.668339",
+   "conversation_count": 2,
+   "total_messages": 12,
+   "total_words": 55,
+   "avg_sentiment_compound": -0.1423375
+  }
+ ],
+ "/api/collections/1/analytics": {
+  "collection_id": 1,
+  "collection_name": "Spring show",
+  "conversation_count": 2,
+  "total_messages": 12,
+  "total_words": 55,
+  "average_words_per_message": 4.583333333333333,
+  "avg_sentiment": {
+   "neg": 0.15875,
+   "neu": 0.7770625,
+   "pos": 0.06418750000000001,
+   "compound": -0.1423375
+  },
+  "overall_sentiment": "negative",
+  "sentiment_distribution": {
+   "positive": 1,
+   "negative": 1,
+   "neutral": 0
+  },
+  "word_frequency": [
+   {
+    "word": "lighting",
+    "count": 4
+   },
+   {
+    "word": "budget",
+    "count": 4
+   },
+   {
+    "word": "lamp",
+    "count": 4
+   },
+   {
+    "word": "show",
+    "count": 2
+   },
+   {
+    "word": "open",
+    "count": 2
+   },
+   {
+    "word": "sixteen",
+    "count": 2
+   },
+   {
+    "word": "cat",
+    "count": 2
+   },
+   {
+    "word": "way",
+    "count": 2
+   },
+   {
+    "word": "printer",
+    "count": 2
+   },
+   {
+    "word": "nozzle",
+    "count": 2
+   },
+   {
+    "word": "spring",
+    "count": 1
+   },
+   {
+    "word": "april",
+    "count": 1
+   },
+   {
+    "word": "still",
+    "count": 1
+   },
+   {
+    "word": "cover",
+    "count": 1
+   },
+   {
+    "word": "twelve",
+    "count": 1
+   },
+   {
+    "word": "need",
+    "count": 1
+   },
+   {
+    "word": "many",
+    "count": 1
+   },
+   {
+    "word": "theatre",
+    "count": 1
+   },
+   {
+    "word": "anyone",
+    "count": 1
+   },
+   {
+    "word": "feed",
+    "count": 1
+   },
+   {
+    "word": "yes",
+    "count": 1
+   },
+   {
+    "word": "fed",
+    "count": 1
+   },
+   {
+    "word": "broken",
+    "count": 1
+   },
+   {
+    "word": "hate",
+    "count": 1
+   },
+   {
+    "word": "jammed",
+    "count": 1
+   },
+   {
+    "word": "terrible",
+    "count": 1
+   },
+   {
+    "word": "failed",
+    "count": 1
+   },
+   {
+    "word": "twice",
+    "count": 1
+   },
+   {
+    "word": "week",
+    "count": 1
+   },
+   {
+    "word": "new",
+    "count": 1
+   }
+  ],
+  "pos_distribution": {
+   "noun": 28,
+   "verb": 24,
+   "adjective": 9,
+   "adverb": 6,
+   "pronoun": 3,
+   "conjunction": 3,
+   "preposition": 4,
+   "interjection": 1
+  },
+  "unique_speakers": 4,
+  "speaker_stats": {
+   "Maya": {
+    "message_count": 4,
+    "total_words": 20,
+    "average_sentiment": 0.31345,
+    "sentiment_label": "positive",
+    "average_words_per_message": 5.0
+   },
+   "Theo": {
+    "message_count": 4,
+    "total_words": 22,
+    "average_sentiment": 0.0,
+    "sentiment_label": "neutral",
+    "average_words_per_message": 5.5
+   },
+   "Ines": {
+    "message_count": 2,
+    "total_words": 7,
+    "average_sentiment": -0.64445,
+    "sentiment_label": "negative",
+    "average_words_per_message": 3.5
+   },
+   "Omar": {
+    "message_count": 2,
+    "total_words": 6,
+    "average_sentiment": -0.23835,
+    "sentiment_label": "negative",
+    "average_words_per_message": 3.0
+   }
+  },
+  "conversation_summaries": [
+   {
+    "id": 1,
+    "title": "Planning the spring show",
+    "messages": 8,
+    "words": 42,
+    "sentiment": "positive",
+    "compound": 0.156725
+   },
+   {
+    "id": 2,
+    "title": "The broken printer",
+    "messages": 4,
+    "words": 13,
+    "sentiment": "negative",
+    "compound": -0.4414
+   }
+  ],
+  "common_topics": [
+   {
+    "topic": "Lamp",
+    "count": 1,
+    "percentage": 50.0,
+    "keywords": [
+     "lamp"
+    ],
+    "avg_score": 24.045177444479563,
+    "conversation_ids": [
+     1
+    ]
+   },
+   {
+    "topic": "Budget",
+    "count": 1,
+    "percentage": 50.0,
+    "keywords": [
+     "budget"
+    ],
+    "avg_score": 19.545177444479563,
+    "conversation_ids": [
+     1
+    ]
+   },
+   {
+    "topic": "Lighting",
+    "count": 1,
+    "percentage": 50.0,
+    "keywords": [
+     "lighting"
+    ],
+    "avg_score": 17.884975518070355,
+    "conversation_ids": [
+     1
+    ]
+   },
+   {
+    "topic": "Show",
+    "count": 1,
+    "percentage": 50.0,
+    "keywords": [
+     "show"
+    ],
+    "avg_score": 14.045177444479563,
+    "conversation_ids": [
+     1
+    ]
+   },
+   {
+    "topic": "Cat",
+    "count": 1,
+    "percentage": 50.0,
+    "keywords": [
+     "cat"
+    ],
+    "avg_score": 12.545177444479563,
+    "conversation_ids": [
+     1
+    ]
+   },
+   {
+    "topic": "April",
+    "count": 1,
+    "percentage": 50.0,
+    "keywords": [
+     "april"
+    ],
+    "avg_score": 9.158883083359672,
+    "conversation_ids": [
+     1
+    ]
+   },
+   {
+    "topic": "Theatre",
+    "count": 1,
+    "percentage": 50.0,
+    "keywords": [
+     "theatre"
+    ],
+    "avg_score": 9.158883083359672,
+    "conversation_ids": [
+     1
+    ]
+   },
+   {
+    "topic": "Idea",
+    "count": 1,
+    "percentage": 50.0,
+    "keywords": [
+     "idea"
+    ],
+    "avg_score": 9.158883083359672,
+    "conversation_ids": [
+     1
+    ]
+   },
+   {
+    "topic": "Spring",
+    "count": 1,
+    "percentage": 50.0,
+    "keywords": [
+     "spring"
+    ],
+    "avg_score": 7.6588830833596715,
+    "conversation_ids": [
+     1
+    ]
+   },
+   {
+    "topic": "Anyone",
+    "count": 1,
+    "percentage": 50.0,
+    "keywords": [
+     "anyone"
+    ],
+    "avg_score": 7.6588830833596715,
+    "conversation_ids": [
+     1
+    ]
+   },
+   {
+    "topic": "Printer",
+    "count": 1,
+    "percentage": 50.0,
+    "keywords": [
+     "printer"
+    ],
+    "avg_score": 12.772588722239782,
+    "conversation_ids": [
+     2
+    ]
+   },
+   {
+    "topic": "Nozzle",
+    "count": 1,
+    "percentage": 50.0,
+    "keywords": [
+     "nozzle"
+    ],
+    "avg_score": 11.272588722239782,
+    "conversation_ids": [
+     2
+    ]
+   },
+   {
+    "topic": "Week",
+    "count": 1,
+    "percentage": 50.0,
+    "keywords": [
+     "week"
+    ],
+    "avg_score": 7.772588722239782,
+    "conversation_ids": [
+     2
+    ]
+   },
+   {
+    "topic": "Terrible",
+    "count": 1,
+    "percentage": 50.0,
+    "keywords": [
+     "terrible"
+    ],
+    "avg_score": 3.0,
+    "conversation_ids": [
+     2
+    ]
+   },
+   {
+    "topic": "New",
+    "count": 1,
+    "percentage": 50.0,
+    "keywords": [
+     "new"
+    ],
+    "avg_score": 1.5,
+    "conversation_ids": [
+     2
+    ]
+   }
+  ]
+ },
+ "/health": {
+  "status": "ok",
+  "message": "Conversation Thread Visualizer API is running"
+ }
+}
