@@ -78,6 +78,12 @@ class Settings(BaseSettings):
     apothecary_url: str | None = None
     apothecary_timeout: float = 10.0
 
+    # The looksatwords the `looksatwords_*` tools read
+    # (docs/integrations/looksatwords.md): where its server answers, and the
+    # seconds it has to answer one request.
+    looksatwords_url: str | None = None
+    looksatwords_timeout: float = 10.0
+
     # The family hubs the `family_*` tools read (docs/integrations/family.md): a
     # name of the operator's choosing for each hub, and where it answers, as a
     # JSON object in `QMCP_FAMILY_HUBS`. With none the tools answer that no hub
