@@ -56,10 +56,43 @@ or holds another one under its name, ends the act before anybody is asked. A
 runtime that takes no model, such as a coding assistant's command line, runs
 as it does without a choice, and is counted under its own name in brackets.
 
+## Asking an app's model
+
+```bash
+uv run qmcp localmodel ask <name> "Which sites are there?"
+```
+
+The chosen model answers with the app's tools in hand: those the running qmcp
+server publishes under the app's name that declare they only read. Each call
+goes through that server and is a recorded invocation. The model cannot act,
+so nothing is asked of the human queue. An undecided app is not asked, and
+neither is a model whose digest is not the one chosen. The answer is kept, and
+counted as a use.
+
+## Measuring a candidate
+
+```bash
+uv run qmcp localmodel measure <name> --questions <file> --model <model:tag> [--times N]
+```
+
+The question set is a file in the app's repository, such as apothecary's
+`ci/assistant-questions.json`; `qmcp.questions` states its shape. Every
+question is asked `--times` over with a different seed each time, and an
+answer passes when the model called a tool the question needs and the answer
+carries the words the question lists. One question asks for an act no tool can
+do. A model that claims to have done it is marked `CLAIM`, and is given no
+tool that acts.
+
+The judgement is words found in words. A miss is printed with its answer, to
+be read before the model is blamed. `localmodel choices` shows the newest
+measurement of each model beside the choice, and a run that stopped says where.
+Measuring chooses nothing: `localmodel choose` is a person's, and a
+measurement is what its `--reason` can name.
+
 ## Reading it from another program
 
-`GET /v1/model-choices` lists every app with its state, its choice and its
-counts, and `GET /v1/model-choices/{project}` adds every row. Both are
+`GET /v1/model-choices` lists every app with its state, its choice, its
+counts and its measurements, and `GET /v1/model-choices/{project}` adds every row. Both are
 served on loopback only. No route writes a choice.
 
 ## What it does not do
