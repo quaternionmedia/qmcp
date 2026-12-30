@@ -51,7 +51,8 @@ def test_the_projects_are_listed_with_what_sets_them_apart(app):
 
 
 @pytest.mark.parametrize(("search", "found"), [
-    ("RUST", ["acme/lantern"]), ("the kite", ["acme/kite"]), ("letterpress", ["acme/old-press"])])
+    ("RUST", ["acme/lantern"]), ("the kite", ["acme/kite"]), ("letterpress", ["acme/old-press"]),
+    ("which are archived", ["acme/old-press"])])
 def test_a_search_reads_the_name_the_description_and_the_language(app, search, found):
     assert names(dossier.dossier_projects({"search": search})) == found
 
@@ -101,6 +102,24 @@ def test_a_long_section_says_it_was_cut(app, monkeypatch):
     monkeypatch.setattr(dossier, "SECTION_CHARS", 10)
     [section] = dossier.dossier_docs({"name": "kite", "search": "gust"})["sections"]
     assert len(section["text"]) == 10 and section["cut"]
+
+
+def titles(search):
+    read = dossier.dossier_docs({"name": "kite", "search": search})
+    return [section["title"] for section in read["sections"]]
+
+
+def test_a_phrase_no_section_carries_is_looked_for_by_its_words(app):
+    assert titles("gust speed") == ["Wind"]
+    assert titles("is gust") == ["Wind"]
+
+
+def test_the_section_carrying_the_most_words_comes_first(app):
+    for word, found in (("one", ["Install", "Wind"]),
+                        ("two", ["Wind"]), ("one two", [])):
+        app.routes[f"/docs/acme/kite?{word}"] = {
+            "sections": [{"title": title, "content": title} for title in found]}
+    assert titles("one two") == ["Wind", "Install"]
 
 
 def test_a_search_nothing_carries_returns_the_titles(app):

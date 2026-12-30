@@ -26,9 +26,9 @@ for such a name predates the routes that serve it, and needs updating.
 
 | Tool | Input | Output |
 |---|---|---|
-| `dossier_projects` | `search`, optional: words, any of which the name, description or language carries | `projects`, at most `LIST_ROWS`: each one's `name`, `description`, `language`, `synced_at`, `archived` and `fork`. `count`. `names_there_are`, only when a search finds none |
+| `dossier_projects` | `search`, optional: words, any of which the name, description or language carries; `archived` and `fork` find those that are | `projects`, at most `LIST_ROWS`: each one's `name`, `description`, `language`, `synced_at`, `archived` and `fork`. `count`. `names_there_are`, only when a search finds none |
 | `dossier_project` | `name` | `version`, `languages`, `depends_on` with `dependency_counts`, `activity` (the last release, and the counts of open issues, open pull requests, contributors and branches), `synced_at` |
-| `dossier_docs` | `name`; `search`, optional: one word or phrase | With a search, `sections`: the title and text of the first `SECTIONS` that carry it, and `cut` where a text was shortened. Without one, or when nothing carries it, `titles` |
+| `dossier_docs` | `name`; `search`, optional: a word or phrase. dossier finds a phrase only as it is written, so when nothing carries it each of its first `SEARCH_WORDS` words is looked for, and the sections carrying the most of them come first | With a search, `sections`: the title and text of the first `SECTIONS` that carry it, and `cut` where a text was shortened. Without one, or when nothing carries it, `titles` |
 | `dossier_health` | none | dossier's own answer |
 
 A name may be the whole of it or the words that tell it apart: `kite` finds
