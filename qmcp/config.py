@@ -84,6 +84,11 @@ class Settings(BaseSettings):
     looksatwords_url: str | None = None
     looksatwords_timeout: float = 10.0
 
+    # The dossier the `dossier_*` tools read (docs/integrations/dossier.md):
+    # where its server answers, and the seconds it has to answer one request.
+    dossier_url: str | None = None
+    dossier_timeout: float = 10.0
+
     # The family hubs the `family_*` tools read (docs/integrations/family.md): a
     # name of the operator's choosing for each hub, and where it answers, as a
     # JSON object in `QMCP_FAMILY_HUBS`. With none the tools answer that no hub

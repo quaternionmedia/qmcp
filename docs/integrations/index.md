@@ -111,6 +111,14 @@ and what was said. Configured by `QMCP_LOOKSATWORDS_URL`. Every tool reads.
 
 **Status**: Tested against a stand-in holding looksatwords' own answers.
 
+### [dossier](dossier.md)
+
+Reads dossier, which tracks projects, over its HTTP API: the projects, one
+project's version, dependencies and open work, and what its documentation
+says. Configured by `QMCP_DOSSIER_URL`. Every tool reads.
+
+**Status**: Tested against a stand-in holding dossier's own answers.
+
 ### [Family hubs](family.md)
 
 Reads a family's hub over the routes `family/1` gives every hub. Provides:

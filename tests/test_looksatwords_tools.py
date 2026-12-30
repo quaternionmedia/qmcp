@@ -126,7 +126,7 @@ def test_a_collection_is_found_by_its_name(app):
 
 @pytest.mark.parametrize("title", ["the football match", "the", "print", "the broken promise"])
 def test_a_title_nobody_gave_is_refused_with_the_titles_there_are(app, title):
-    with pytest.raises(AppError, match="no titles match .* 2: The broken printer"):
+    with pytest.raises(AppError, match="no title matches .* 2: The broken printer"):
         law.looksatwords_transcript({"title": title})
 
 
@@ -134,7 +134,7 @@ def test_words_two_titles_hold_are_not_guessed_between(app):
     rows = json.loads(json.dumps(ANSWERS["/api/conversations"]))
     rows[1]["title"] = "The spring show, again"
     app.routes["/api/conversations"] = rows
-    with pytest.raises(AppError, match="2 titles match") as refused:
+    with pytest.raises(AppError, match="2 match the title") as refused:
         law.looksatwords_conversation({"title": "spring show"})
     assert "Choosing a paint" not in str(refused.value)
 
