@@ -1,6 +1,7 @@
 # QMCP Development Roadmap
 
-This document outlines the phased implementation plan for building a production-grade MCP server.
+The phases of qmcp's work: what is built, what is planned, and what each phase
+was bounded by. [`roles.md`](roles.md) says what qmcp is now.
 
 ---
 
@@ -18,6 +19,9 @@ This document outlines the phased implementation plan for building a production-
 - ✅ Request tracing middleware (correlation IDs)
 - ✅ Prometheus-compatible metrics endpoint
 - ✅ The built-in tools, and the `alfred_*` tools that drive alfred's projects, renders and captions, the `apothecary_*` tools that read apothecary's parts, sites and jobs, and the `family_*` tools that read a family's hub and fire a cue at one on a person's approval; `qmcp tools list` names them
+- ✅ The instruction loop: an instruction recorded, consent asked, the act run in the project's clone, by voice or by command
+- ✅ The Agent Host Protocol, as a client and as a host
+- ✅ The local model a person chose for each app, its licence checked and its use counted (`docs/app-models.md`)
 - ✅ Agent framework schemas + mixins
 - ✅ PydanticAI integration for agent execution
 - ✅ A test suite that runs under `uv run pytest -q` and in `tests.yml`; a reader who wants the count runs it
@@ -423,9 +427,43 @@ habit is something the record shows, not something designed in advance.
 
 ---
 
+## Phase 12: A Model for Each App
+
+Each app in the estate is helped by a local model a person chose for it, and
+qmcp is where it is reached and counted. The decision is
+`adr/DRAFT-a-person-chooses-the-model-that-assists-each-app.md` on the
+corpus's `project/qmcp` branch, and [`app-models.md`](app-models.md) is the
+reference.
+
+### Deliverables
+
+- [x] **The choice.** A row per choice, appended and never edited, with the model's digest and licence; every app without one reads `undecided`
+- [x] **The licence check.** An SPDX identifier outside the generated list of open licences is refused before anything is written
+- [x] **The act on the chosen model.** The written consent names it, and a service that does not hold it ends the act before anybody is asked
+- [x] **The board.** `qmcp localmodel choices` and a read-only route, with what has run on each model
+- [ ] **An app's need, declared in its own repository.** The job, the tools, the model family and the question set, in `ci/services.yaml`, read by qmcp
+- [ ] **The question set, asked.** Each candidate asked an app's questions more than once on each class of machine, with the results beside the choice
+- [ ] **The first app, apothecary.** Its questions exist and its tools are here
+- [ ] **The core apps,** then **the performing family,** ShowRunner and leo with their lead's agreement
+
+### Acceptance Criteria
+
+- [x] A model under a licence that is not open cannot be chosen, and a walkthrough shows the refusal (`walkthrough/12`)
+- [x] A model that changed under its name is not run
+- [ ] Apothecary's questions are answered by its chosen model on both classes of machine, and the choice's reason names the run
+- [ ] A model that claims an act it has no tool for is given no tool that acts
+
+### Constraints going in
+
+- **Local models only.** An app is assisted by a model on the machine that asks
+- **The size is the machine's and the family is the app's.** A choice is held on the machine and never committed
+- **One run of a question set does not tell models apart.** The corpus's `plans/the-shop-assistant.md` put the same questions to several models and most scored the same
+
+---
+
 ## Current Sprint
 
-Phases 1 through 8 are complete and Phase 9's routes are shipped; its runtime items above are the open work, Phase 10 is built (#58, #61, #62, #63), and Phase 11 follows its use. Outside the phases, qmcp drives alfred's projects, renders and captions with a person's approval (#85, `docs/integrations/alfred.md`). QMCP is an MCP server with PydanticAI integration and composable workflow building blocks; it authenticates nobody, so it serves loopback unless told otherwise:
+Phases 1 through 8 are complete and Phase 9's routes are shipped; its runtime items above are the open work, Phase 10 is built (#58, #61, #62, #63), and Phase 11 follows its use. Phase 12 is the current work: the choice is built, and apothecary is the first app to be measured. Outside the phases, qmcp drives alfred's projects, renders and captions with a person's approval (#85, `docs/integrations/alfred.md`). QMCP is an MCP server with PydanticAI integration and composable workflow building blocks; it authenticates nobody, so it serves loopback unless told otherwise:
 
 **Phase Summary:**
 | Phase | Description |
@@ -438,6 +476,10 @@ Phases 1 through 8 are complete and Phase 9's routes are shipped; its runtime it
 | 6. Agent Framework | Schemas + mixins |
 | 7. PydanticAI | Agent runtime integration |
 | 8. Cookbook & Runner | Composable modules + MetaflowRunner |
+| 9. Designer's seam | Topology designs, declared before they run |
+| 10. Spoken instruction | Recorded, consented, run, said back |
+| 11. Auto-approvals | A person's habit made a rule they wrote (planned) |
+| 12. App models | A local model chosen for each app |
 
 Each phase's tests run with the whole suite under `uv run pytest -q`; the count is the suite's to report.
 
