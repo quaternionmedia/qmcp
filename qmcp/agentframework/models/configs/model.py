@@ -101,6 +101,8 @@ class ModelConfig(SQLModel):
     availability: ModelAvailability = Field(default=ModelAvailability.AVAILABLE)
     release_date: str | None = Field(default=None, description="ISO date of model release")
     deprecation_date: str | None = Field(default=None, description="ISO date of planned deprecation")
+    license: str | None = Field(
+        default=None, description="SPDX identifier of the weights, for a model run locally")
 
     # Nested configurations
     sampling: ModelSamplingParams = Field(default_factory=ModelSamplingParams)

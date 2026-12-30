@@ -39,6 +39,10 @@ MODEL_DIGEST = "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364
 """The manifest `MODEL` names in the registry, as the service states it in
 `/api/tags`. The local runtime refuses a service whose copy has another."""
 
+MODEL_LICENSE = "Apache-2.0"
+"""As the publisher's page states it, by SPDX identifier; `qmcp.licences`
+admits it."""
+
 MODEL_BYTES = 4_700_000_000
 """About 4.7 GB. Measured from the registry rather than guessed at, and used
 only to refuse a disk that plainly cannot hold it."""

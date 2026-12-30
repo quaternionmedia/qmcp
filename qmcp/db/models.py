@@ -5,6 +5,7 @@ These models support:
 - Tool invocation audit logging
 - Human-in-the-loop request/response tracking
 - The instruction inbox: what a person asked for, recorded and not run
+- The local model a person chose to assist each app
 """
 
 from datetime import UTC, datetime
@@ -199,3 +200,29 @@ class Instruction(SQLModel, table=True):
     exit_code: int | None = Field(default=None)
     acted_at: datetime | None = Field(default=None)
     declared: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON, nullable=True))
+
+
+class ModelChoice(SQLModel, table=True):
+    """The local model a person chose to assist one app on this machine.
+
+    Rows are appended and never edited: the newest for an app is what stands,
+    and one that is `withdrawn` returns the app to undecided. `digest` is the
+    model's, so a tag that moves is not taken for the model that was chosen;
+    `spdx` was admitted by `qmcp.licences` when the row was written, and
+    `license_page` is where the person read it. `reason` is what the choice
+    rests on, in their words. The row does not say who they were.
+    """
+
+    __tablename__ = "model_choices"
+    __table_args__ = {"extend_existing": True}
+
+    id: int | None = Field(default=None, primary_key=True)
+    project: str = Field(index=True)
+    family: str
+    model: str
+    digest: str
+    spdx: str
+    license_page: str
+    reason: str
+    withdrawn: bool = Field(default=False)
+    created_at: datetime = Field(default_factory=utc_now)

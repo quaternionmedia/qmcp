@@ -3149,6 +3149,119 @@ def localmodel_plan(models_dir: str | None) -> None:
     click.echo(plan(look(), models_dir=models_dir).render())
 
 
+@localmodel.command("choices")
+@click.option("--app", "project", default=None, help="one app, with every choice made for it")
+@click.option("--json", "as_json", is_flag=True, help="the same as JSON")
+def localmodel_choices(project: str | None, as_json: bool) -> None:
+    """The model chosen to assist each app on this machine, and what has run.
+
+    Every rostered app is listed, and one nobody has chosen for reads
+    `undecided`. The counts are instructions that ran, by the model each
+    runtime reported.
+    """
+    import json as _json
+
+    from sqlalchemy import inspect
+    from sqlmodel import select
+
+    from qmcp.choices import as_data, board
+    from qmcp.db.models import Instruction, ModelChoice
+    from qmcp.instructions import roster_names
+    from qmcp.instructions.act import configured_rows
+
+    with configured_rows()() as session:
+        here = inspect(session.connection())
+        made, ran = ([list(session.exec(select(table)).all())
+                      if here.has_table(table.__tablename__) else []
+                      for table in (ModelChoice, Instruction)])
+        apps = board(roster_names(), made, ran)
+        if project is not None:
+            apps = [row for row in apps if row["project"] == project]
+            if not apps:
+                raise click.ClickException(f"{project!r} is not on the roster.")
+            apps[0]["history"] = [as_data(row) for row in sorted(
+                made, key=lambda r: r.id or 0, reverse=True) if row.project == project]
+    if as_json:
+        click.echo(_json.dumps(apps, indent=2))
+        return
+    for row in apps:
+        choice = row["choice"]
+        said = (f"{choice['model']}  {choice['digest'][:12]}  {choice['license']}"
+                if choice else row["state"])
+        click.echo(f"  {row['project']:<26} {said}"
+                   + ("" if row["rostered"] else "  (not on the roster)"))
+        if row["uses"]:
+            click.echo(f"  {'':<26} ran: " + ", ".join(
+                f"{model} x{count}" for model, count in sorted(row["uses"].items())))
+        for past in row.get("history", ()):
+            click.echo(f"      {past['at'][:16]}  {'withdrew' if past['withdrawn'] else 'chose'}"
+                       f" {past['model']}: {past['reason']}")
+
+
+def _write_choice(make) -> None:
+    """Write the row `make(session)` returns, or say why it was refused."""
+    from qmcp.choices import NotChosen
+    from qmcp.db.models import ModelChoice
+    from qmcp.instructions.act import configured_rows
+
+    with configured_rows()() as session:
+        # As the server's start does, for a database no server has opened since
+        # the table was added.
+        ModelChoice.__table__.create(session.connection(), checkfirst=True)
+        try:
+            row = make(session)
+        except NotChosen as exc:
+            raise click.ClickException(f"Nothing was written: {exc}.")
+        session.add(row)
+        session.commit()
+        click.echo(f"  {row.project}: "
+                   + (f"undecided; {row.model} is withdrawn" if row.withdrawn else
+                      f"{row.model} at {row.digest[:12]}, {row.spdx}"))
+
+
+@localmodel.command("choose")
+@click.argument("project")
+@click.argument("model")
+@click.option("--license", "spdx", default=None,
+              help="the SPDX identifier of this exact model and size, as its publisher states it")
+@click.option("--license-page", default=None, help="the publisher's page it was read from")
+@click.option("--reason", default=None,
+              help="what the choice rests on; a choice nobody measured says so")
+@click.option("--digest", default=None,
+              help="the model's full digest, needed only where the service does not hold it")
+def localmodel_choose(project: str, model: str, spdx: str | None, license_page: str | None,
+                      reason: str | None, digest: str | None) -> None:
+    """Choose the local model that assists PROJECT on this machine.
+
+    MODEL is the name the local service lists, with its tag. The choice
+    replaces the one before it and keeps it in the history. Nothing is pulled
+    and nothing runs. Refused: a project off the roster, a licence that is not
+    admitted, a hosted model the service forwards to, and a digest other than
+    the one served.
+    """
+    from qmcp.choices import prepare
+    from qmcp.instructions import roster_names
+    from qmcp.integrations.agents.adapters.ollama import Runtime
+
+    _write_choice(lambda session: prepare(
+        project, model, spdx=spdx, page=license_page, reason=reason,
+        names=roster_names(), served=Runtime().listed(), digest=digest))
+
+
+@localmodel.command("withdraw")
+@click.argument("project")
+@click.option("--reason", default=None, help="why")
+def localmodel_withdraw(project: str, reason: str | None) -> None:
+    """Return PROJECT to undecided. The choice stays in its history."""
+    from sqlmodel import select
+
+    from qmcp.choices import standing, withdrawal
+    from qmcp.db.models import ModelChoice
+
+    _write_choice(lambda session: withdrawal(project, reason, standing(session.exec(
+        select(ModelChoice).where(ModelChoice.project == project)).all()).get(project)))
+
+
 def main() -> None:
     """Entry point for the CLI."""
     cli()

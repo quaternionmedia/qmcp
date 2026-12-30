@@ -313,6 +313,7 @@ class Models:
         tier=ModelTier.FAST,
         display_name="Mistral 7B",
         description="Mistral 7B via Ollama",
+        license="Apache-2.0",
         limits=ModelLimits(
             context_window=32000,
             max_output_tokens=4096,

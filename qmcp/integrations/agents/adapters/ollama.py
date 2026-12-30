@@ -330,6 +330,27 @@ class Runtime:
         self.pinned = pinned or (MODEL_DIGEST if model == MODEL else None)
         self.digest: str | None = None
 
+    def with_model(self, model: str, digest: str) -> Runtime:
+        """This runtime with another model, held to `digest`. A new one, so a
+        conversation that acts in several projects keeps its own."""
+        return Runtime(endpoint=self.endpoint, model=model, client=self.client,
+                       clock=self.clock, max_steps=self.max_steps,
+                       recover_timeouts=self.recover_timeouts, max_tokens=self.max_tokens,
+                       timeout=self.timeout, offered=self.offered, pinned=digest)
+
+    def listed(self) -> dict[str, dict[str, Any]] | None:
+        """What the service lists, by name, or None where it does not answer."""
+        client = self.client or httpx.Client()
+        try:
+            response = client.get(f"{self.endpoint}/api/tags", timeout=5.0)
+            response.raise_for_status()
+            return {m["name"]: m for m in response.json().get("models") or []}
+        except (httpx.HTTPError, ValueError, KeyError):
+            return None
+        finally:
+            if self.client is None:
+                client.close()
+
     def ready(self) -> str | None:
         """None when the service answers and serves the pinned model; otherwise
         what is missing, in words a person can act on. Asked before a run that
@@ -348,14 +369,15 @@ class Runtime:
             if self.client is None:
                 client.close()
         if self.model not in served:
-            return (f"the service at {self.endpoint} does not serve {self.model};"
-                    " `uv run qmcp localmodel plan` gives the commands that pull it")
+            how = ("`uv run qmcp localmodel plan` gives the commands that pull it"
+                   if self.model == MODEL else f"`ollama pull {self.model}` pulls it")
+            return f"the service at {self.endpoint} does not serve {self.model}; {how}"
         self.digest = served[self.model]
         if self.pinned and self.digest and self.digest != self.pinned:
             return (f"the service at {self.endpoint} serves {self.model} at digest"
-                    f" {self.digest[:12]}, and qmcp pins {self.pinned[:12]}: the name is"
-                    " the same and the model is not. `uv run qmcp localmodel plan` gives"
-                    " the commands that pull it again")
+                    f" {self.digest[:12]}, and qmcp holds it to {self.pinned[:12]}: the"
+                    f" name is the same and the model is not. `ollama pull {self.model}`"
+                    " pulls the one the name has now")
         return None
 
     def _chat(self, client: httpx.Client, messages: list[dict[str, Any]]) -> dict[str, Any]:
