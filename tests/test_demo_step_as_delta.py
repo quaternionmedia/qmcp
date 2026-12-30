@@ -22,7 +22,6 @@ if str(_REPO_ROOT) not in sys.path:
 
 from examples.demo_step_as_delta import TerseSummary, main, run  # noqa: E402
 
-
 # --- the decoupling ----------------------------------------------------------
 
 

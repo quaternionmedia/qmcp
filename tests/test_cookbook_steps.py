@@ -11,7 +11,6 @@ from qmcp.cookbook.agent_builders import LocalLLMConfig
 from qmcp.cookbook.persistence import AgentRun, Artifact, FlowPersistence
 from qmcp.cookbook.steps import AgentPipeline, AgentStep, StepResult
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -268,7 +267,7 @@ class TestAgentPipeline:
 
 class TestStepsPackageImports:
     def test_importable_from_cookbook(self):
-        from qmcp.cookbook import AgentStep, AgentPipeline, StepResult
+        from qmcp.cookbook import AgentPipeline, AgentStep, StepResult
         assert callable(AgentStep)
         assert callable(AgentPipeline)
         assert callable(StepResult)

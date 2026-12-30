@@ -22,7 +22,6 @@ from sqlmodel import Field, SQLModel
 from qmcp.agentframework.models import AgentType, Topology, TopologyType
 from qmcp.agentframework.topologies import TopologyRegistry
 
-
 # ---------------------------------------------------------------------------
 # Configuration & result models
 # ---------------------------------------------------------------------------

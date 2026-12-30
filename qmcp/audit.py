@@ -28,9 +28,10 @@ picked. `docs/self-checks.md` describes it.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta, timezone
-from typing import Any, Iterable
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
 
 UNKNOWN = "unknown"
 
@@ -58,16 +59,16 @@ class Window:
             raise ValueError("a window ends after it starts")
 
     @classmethod
-    def day(cls, on: date) -> "Window":
+    def day(cls, on: date) -> Window:
         """One UTC day. The caller names the day; nothing reads a clock."""
-        start = datetime(on.year, on.month, on.day, tzinfo=timezone.utc)
+        start = datetime(on.year, on.month, on.day, tzinfo=UTC)
         return cls(start=start, end=start + timedelta(days=1))
 
     def holds(self, when: datetime | None) -> bool:
         if when is None:
             return False
         if when.tzinfo is None:
-            when = when.replace(tzinfo=timezone.utc)
+            when = when.replace(tzinfo=UTC)
         return self.start <= when < self.end
 
     def describe(self) -> str:
@@ -293,7 +294,7 @@ def _when(row: Any) -> datetime | None:
         except ValueError:
             return None
     if isinstance(when, datetime) and when.tzinfo is None:
-        when = when.replace(tzinfo=timezone.utc)
+        when = when.replace(tzinfo=UTC)
     return when if isinstance(when, datetime) else None
 
 

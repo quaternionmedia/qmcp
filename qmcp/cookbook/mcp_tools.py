@@ -13,7 +13,6 @@ from pydantic import BaseModel, Field
 from qmcp.client import MCPClient
 from qmcp.schemas.mcp import ToolInvokeRequest, ToolInvokeResponse
 
-
 # ---------------------------------------------------------------------------
 # Tool input models
 # ---------------------------------------------------------------------------

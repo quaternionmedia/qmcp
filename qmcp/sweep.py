@@ -24,8 +24,9 @@ approval and the tag are a person's
 from __future__ import annotations
 
 import re
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from typing import Any, Callable, Iterable
+from typing import Any
 
 # The shapes, as `dossier.sweep` states them. Copied across the seam rather than
 # imported: the two repositories do not depend on each other, and the vocabulary

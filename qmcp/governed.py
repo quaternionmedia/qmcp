@@ -36,12 +36,24 @@ from __future__ import annotations
 
 import hashlib
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 from qmcp.spend import Budget, Refused, declare
-from qmcp.topology_view import (Arrow, Box, FEEDBACK, FLOWS, GATE, INPUT,
-                                LEVELS, OUTPUT, REFUSAL, View, WORKER)
+from qmcp.topology_view import (
+    FEEDBACK,
+    FLOWS,
+    GATE,
+    INPUT,
+    LEVELS,
+    OUTPUT,
+    REFUSAL,
+    WORKER,
+    Arrow,
+    Box,
+    View,
+)
 
 # What a run ended as. Three, and they are exhaustive: `run` returns one of
 # these or raises, and it raises only for a caller's own mistake.

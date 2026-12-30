@@ -11,7 +11,6 @@ import pytest
 
 from qmcp.spend import FREE, Budget, Refused, declare, render, unknown
 
-
 # --- zero is the default, and it is a real count -----------------------------
 
 

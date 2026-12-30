@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .base import Any, UUID, SQLModel, datetime
+from .base import UUID, Any, SQLModel, datetime
 
 
 class AuditLogRead(SQLModel):

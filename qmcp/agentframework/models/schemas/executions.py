@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from .base import Any, UUID, Field, SQLModel, datetime
 from ..enums import ExecutionStatus, Priority
-
+from .base import UUID, Any, Field, SQLModel, datetime
 
 # =============================================================================
 # Execution Schemas

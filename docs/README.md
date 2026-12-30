@@ -30,6 +30,7 @@ one of them.
 
 - [`voice-loop-demo.md`](voice-loop-demo.md): the onboarding, proved in three tiers, and what to say
 - [`integrations/voice.md`](integrations/voice.md): the reference for every spoken step
+- [`app-models.md`](app-models.md): the local model a person chose for each app, and what has run on it
 - [`voice-loop-next-phases.md`](voice-loop-next-phases.md): what is planned next for the loop
 
 ## Topology designer

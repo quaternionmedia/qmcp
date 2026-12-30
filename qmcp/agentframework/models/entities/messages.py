@@ -2,18 +2,18 @@
 
 from __future__ import annotations
 
+from ..enums import MessageType, Priority
 from .base import (
-    Any,
+    JSON,
     UUID,
+    Any,
     Column,
     Field,
-    JSON,
     SQLModel,
     datetime,
     utc_now,
     uuid4,
 )
-from ..enums import MessageType, Priority
 
 
 class Message(SQLModel, table=True):

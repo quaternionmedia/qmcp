@@ -20,8 +20,9 @@ or the clone, which are the acting machine's; or start anything.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import datetime
-from typing import Any, Iterable
+from typing import Any
 
 from qmcp.db.models import Instruction, InstructionSource, InstructionStatus
 from qmcp.instructions import resolve

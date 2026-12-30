@@ -33,7 +33,7 @@ from typing import Any
 import httpx
 
 from qmcp.integrations.agents import AgentOutcome, Brief, OnEvent
-from qmcp.localmodel import ENDPOINT, MODEL
+from qmcp.localmodel import ENDPOINT, MODEL, MODEL_DIGEST
 
 NAME = "local"
 PRODUCT = "Ollama"
@@ -313,7 +313,8 @@ class Runtime:
                  clock: Callable[[], float] = time.monotonic,
                  max_steps: int = MAX_STEPS, recover_timeouts: bool = True,
                  max_tokens: int = MAX_TOKENS, timeout: float = TIMEOUT,
-                 offered: tuple[str, ...] | None = EVERY_READ) -> None:
+                 offered: tuple[str, ...] | None = EVERY_READ,
+                 pinned: str | None = None) -> None:
         self.endpoint = endpoint.rstrip("/")
         self.model = model
         self.client = client
@@ -325,6 +326,30 @@ class Runtime:
         self.offered = offered
         # Stalled calls recovered in the current run; reported in its detail.
         self.recovered = 0
+        # The digest the model must have, and the one `ready` found served.
+        self.pinned = pinned or (MODEL_DIGEST if model == MODEL else None)
+        self.digest: str | None = None
+
+    def with_model(self, model: str, digest: str) -> Runtime:
+        """This runtime with another model, held to `digest`. A new one, so a
+        conversation that acts in several projects keeps its own."""
+        return Runtime(endpoint=self.endpoint, model=model, client=self.client,
+                       clock=self.clock, max_steps=self.max_steps,
+                       recover_timeouts=self.recover_timeouts, max_tokens=self.max_tokens,
+                       timeout=self.timeout, offered=self.offered, pinned=digest)
+
+    def listed(self) -> dict[str, dict[str, Any]] | None:
+        """What the service lists, by name, or None where it does not answer."""
+        client = self.client or httpx.Client()
+        try:
+            response = client.get(f"{self.endpoint}/api/tags", timeout=5.0)
+            response.raise_for_status()
+            return {m["name"]: m for m in response.json().get("models") or []}
+        except (httpx.HTTPError, ValueError, KeyError):
+            return None
+        finally:
+            if self.client is None:
+                client.close()
 
     def ready(self) -> str | None:
         """None when the service answers and serves the pinned model; otherwise
@@ -334,7 +359,8 @@ class Runtime:
         try:
             response = client.get(f"{self.endpoint}/api/tags", timeout=5.0)
             response.raise_for_status()
-            served = {m.get("name") for m in response.json().get("models") or []}
+            served = {m.get("name"): m.get("digest")
+                      for m in response.json().get("models") or []}
         except (httpx.HTTPError, ValueError) as exc:
             return (f"the local model service does not answer at {self.endpoint}"
                     f" ({type(exc).__name__}); `uv run qmcp localmodel plan` gives the"
@@ -343,8 +369,15 @@ class Runtime:
             if self.client is None:
                 client.close()
         if self.model not in served:
-            return (f"the service at {self.endpoint} does not serve {self.model};"
-                    " `uv run qmcp localmodel plan` gives the commands that pull it")
+            how = ("`uv run qmcp localmodel plan` gives the commands that pull it"
+                   if self.model == MODEL else f"`ollama pull {self.model}` pulls it")
+            return f"the service at {self.endpoint} does not serve {self.model}; {how}"
+        self.digest = served[self.model]
+        if self.pinned and self.digest and self.digest != self.pinned:
+            return (f"the service at {self.endpoint} serves {self.model} at digest"
+                    f" {self.digest[:12]}, and qmcp holds it to {self.pinned[:12]}: the"
+                    f" name is the same and the model is not. `ollama pull {self.model}`"
+                    " pulls the one the name has now")
         return None
 
     def _chat(self, client: httpx.Client, messages: list[dict[str, Any]]) -> dict[str, Any]:
@@ -460,6 +493,8 @@ class Runtime:
         detail: dict[str, Any] = {"model": self.model, "endpoint": self.endpoint,
                                   "model_calls": calls, "read": read, "nudged": nudged,
                                   "repeats": repeats, "recovered": self.recovered}
+        if self.digest is not None:
+            detail["digest"] = self.digest
         if brief.tools is not None:
             # What of qmcp's the model was offered, and each call it made of it.
             detail.update(offered=of_qmcp, tool_calls=made)

@@ -15,8 +15,9 @@ nothing else.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from typing import Any, Callable, Iterable
+from typing import Any
 
 from qmcp.agentframework.models.enums import TopologyType
 from qmcp.agentframework.topologies import BaseTopology, TopologyRegistry, topology

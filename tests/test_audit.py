@@ -6,7 +6,7 @@ reproducible: a clock, a default, and a silent omission.
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -19,8 +19,6 @@ from qmcp.audit import (
     model_of,
     models_run,
 )
-
-UTC = timezone.utc
 
 
 def invocation(when, model=None, status="SUCCESS", tool="planner"):

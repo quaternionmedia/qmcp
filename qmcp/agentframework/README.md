@@ -61,8 +61,6 @@ Models.GEMINI_PRO         # Most capable Gemini
 Models.GEMINI_FLASH       # Fast Gemini
 
 # Local models (Ollama)
-Models.LLAMA_3_70B        # Llama 3 70B
-Models.LLAMA_3_8B         # Llama 3 8B
 Models.MISTRAL_7B         # Mistral 7B
 
 # Query models by provider or tier

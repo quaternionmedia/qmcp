@@ -33,10 +33,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from qmcp.threads.base import Thread
 
@@ -54,7 +55,7 @@ DIVERGED = "diverged"
 
 
 def now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def digest_of(thread: Thread) -> str:
@@ -133,7 +134,7 @@ class Entry:
         }
 
     @classmethod
-    def from_dict(cls, row: dict[str, Any]) -> "Entry":
+    def from_dict(cls, row: dict[str, Any]) -> Entry:
         return cls(
             id=row["id"], source=row["source"], title=row.get("title"),
             started_at=row.get("started_at"), url=row.get("url"),

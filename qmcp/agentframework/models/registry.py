@@ -306,56 +306,6 @@ class Models:
     # Local / Open Source Models (Ollama)
     # =========================================================================
 
-    LLAMA_3_70B = ModelConfig(
-        model_id="llama3:70b",
-        provider=ModelProvider.OLLAMA,
-        family=ModelFamily.LLAMA,
-        tier=ModelTier.STANDARD,
-        display_name="Llama 3 70B",
-        description="Meta's Llama 3 70B via Ollama",
-        limits=ModelLimits(
-            context_window=8192,
-            max_output_tokens=4096,
-        ),
-        capabilities=ModelCapabilities(
-            supported=[
-                ModelCapabilityType.TEXT_GENERATION,
-                ModelCapabilityType.SYSTEM_PROMPT,
-                ModelCapabilityType.MULTI_TURN,
-            ],
-        ),
-        pricing=ModelPricing(
-            input_cost=0.0,
-            output_cost=0.0,
-            unit=PricingUnit.PER_1M_TOKENS,
-        ),
-    )
-
-    LLAMA_3_8B = ModelConfig(
-        model_id="llama3:8b",
-        provider=ModelProvider.OLLAMA,
-        family=ModelFamily.LLAMA,
-        tier=ModelTier.FAST,
-        display_name="Llama 3 8B",
-        description="Meta's Llama 3 8B via Ollama",
-        limits=ModelLimits(
-            context_window=8192,
-            max_output_tokens=4096,
-        ),
-        capabilities=ModelCapabilities(
-            supported=[
-                ModelCapabilityType.TEXT_GENERATION,
-                ModelCapabilityType.SYSTEM_PROMPT,
-                ModelCapabilityType.MULTI_TURN,
-            ],
-        ),
-        pricing=ModelPricing(
-            input_cost=0.0,
-            output_cost=0.0,
-            unit=PricingUnit.PER_1M_TOKENS,
-        ),
-    )
-
     MISTRAL_7B = ModelConfig(
         model_id="mistral:7b",
         provider=ModelProvider.OLLAMA,
@@ -363,6 +313,7 @@ class Models:
         tier=ModelTier.FAST,
         display_name="Mistral 7B",
         description="Mistral 7B via Ollama",
+        license="Apache-2.0",
         limits=ModelLimits(
             context_window=32000,
             max_output_tokens=4096,

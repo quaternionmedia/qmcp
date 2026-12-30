@@ -471,6 +471,9 @@ still sit pending there, answerable by anyone.
 service's chat route at `qmcp.localmodel.ENDPOINT`: no command line, no
 account, nothing paid, so `spent` is a real zero.
 
+Where a person chose a model for the project, that model runs instead, at the
+digest chosen, and the written consent names it ([app-models.md](../app-models.md)).
+
 It reads the clone and changes nothing. The model is offered three tools --
 list a directory, read a file, search for text -- each confined to the brief's
 directory: a path resolving outside it is refused, and so is anything under

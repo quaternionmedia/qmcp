@@ -2,7 +2,8 @@
 
 Routes for tool discovery, invocation and history, the human queue, the
 topology vocabulary and the orchestration plane; on a loopback bind only, also
-saved designs, the thread archive, the voice routes, the instruction inbox and
+saved designs, the thread archive, the voice routes, the instruction inbox,
+the model chosen for each app and
 the Agent Host Protocol's WebSocket. `docs/http-api.md` lists them by role.
 
 It starts processes of its own, only on a loopback bind: the standing
@@ -15,31 +16,26 @@ a human request.
 import sys
 import time
 from contextlib import asynccontextmanager
-from typing import Any
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query, Request, status
 from sqlmodel import select
 
 from qmcp import __version__, instance
+from qmcp.choices import register as register_choices
 from qmcp.config import get_settings
 from qmcp.db import HumanRequest, HumanResponse, ToolInvocation, get_session, init_db
 from qmcp.db.engine import close_db
 from qmcp.db.models import HumanRequestStatus, Instruction, InvocationDoor, InvocationStatus
+from qmcp.instructions import answered, roster_names
+from qmcp.instructions.service import register as register_instructions
+from qmcp.integrations.agents.host import register as register_agent_host
+from qmcp.integrations.voice.service import register as register_voice
 from qmcp.log import configure_logging, get_logger
 from qmcp.metrics import metrics, record_hitl_request, record_tool_invocation
 from qmcp.middleware import RequestTracingMiddleware
 from qmcp.orchestration_service import register as register_orchestration
-from qmcp.threads.cache import DEFAULT_ROOT as THREAD_CACHE
-from qmcp.threads.service import register as register_threads
-from qmcp.integrations.voice.service import register as register_voice
-from qmcp.instructions import answered, roster_names
-from qmcp.instructions.service import register as register_instructions
-from qmcp.integrations.agents.host import register as register_agent_host
-from qmcp.surfaces import register as register_surfaces
-from qmcp.topology_designs import register as register_topology_designs
-from qmcp.topology_service import register as register_topology
-from qmcp.topology_service import register_readings as register_topology_readings
 from qmcp.schemas.mcp import (
     HumanRequestCreate,
     HumanRequestListResponse,
@@ -51,9 +47,14 @@ from qmcp.schemas.mcp import (
     ToolInvokeResponse,
     ToolListResponse,
 )
-
+from qmcp.surfaces import register as register_surfaces
+from qmcp.threads.cache import DEFAULT_ROOT as THREAD_CACHE
+from qmcp.threads.service import register as register_threads
 from qmcp.tools import published_registry
 from qmcp.tools.context import acting
+from qmcp.topology_designs import register as register_topology_designs
+from qmcp.topology_service import register as register_topology
+from qmcp.topology_service import register_readings as register_topology_readings
 
 tool_registry = published_registry()
 
@@ -200,6 +201,9 @@ def create_app() -> FastAPI:
             app, settings.voice_engine, settings.voice_engine_url)
         register_instructions(app, app.state.voice_runs,
                               settings.voice_engine, settings.voice_engine_url)
+        # Which model a person chose for each app, beside the instructions
+        # that ran on it, whose counts it reads.
+        register_choices(app)
         # The Agent Host Protocol's clients start acts, through the same
         # tracker, so a turn and a conversation exclude each other.
         register_agent_host(app, app.state.voice_runs,

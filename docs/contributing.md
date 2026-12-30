@@ -72,7 +72,7 @@ holds `Scripts/qmcp.exe`, so stop it before a sync that reinstalls qmcp.
 | the human queue | `qmcp/server.py`, `qmcp/client/` |
 | speech | `qmcp/integrations/voice/`, with `vendor/vox` |
 | instructions, consent and runtimes | `qmcp/instructions/`, `qmcp/integrations/agents/`, `qmcp/spend.py` |
-| the local model | `qmcp/localmodel.py` |
+| the local model, and the one chosen for each app | `qmcp/localmodel.py`, `qmcp/choices.py`, `qmcp/licences.py`, `qmcp/questions.py` |
 | gates, the dashboard, deltas | `qmcp/selfcheck.py`, `qmcp/dashboard.py`, `qmcp/cookbook/delta.py`, `qmcp/addresses.py` |
 | the thread archive | `qmcp/threads/` |
 | topologies and the orchestration plane | `qmcp/topology_*.py`, `qmcp/orchestration*.py`, `qmcp/governed.py` |

@@ -8,13 +8,12 @@ import pytest
 
 from qmcp.agentframework.models import Topology, TopologyType
 from qmcp.agentframework.runners import (
+    _TOPOLOGY_FLOW_MAP,
     MetaflowRunner,
     RunConfig,
-    RunResult,
     RunnerRegistry,
-    _TOPOLOGY_FLOW_MAP,
+    RunResult,
 )
-
 
 # ---------------------------------------------------------------------------
 # Registry tests
@@ -207,7 +206,7 @@ class TestMetaflowRunnerRun:
 
     def test_successful_run(self):
         import asyncio
-        from unittest.mock import patch, MagicMock
+        from unittest.mock import MagicMock, patch
 
         mock_result = MagicMock()
         mock_result.returncode = 0
@@ -231,7 +230,7 @@ class TestMetaflowRunnerRun:
 
     def test_failed_run(self):
         import asyncio
-        from unittest.mock import patch, MagicMock
+        from unittest.mock import MagicMock, patch
 
         mock_result = MagicMock()
         mock_result.returncode = 1

@@ -18,12 +18,15 @@ once at start. The plan therefore restarts the service before it pulls.
 
 The model and its digest are pinned, because `qwen2.5-coder:7b` is a tag that
 moves, and a rebuild must not silently get a different model under the same
-name.
+name: the local runtime refuses a service whose copy has another digest.
 """
 
 from __future__ import annotations
 
+import os
+import re
 import shutil
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -32,6 +35,14 @@ from typing import Any
 # target card; a bigger one does not, and a smaller one is a different model
 # for judgement purposes.
 MODEL = "qwen2.5-coder:7b"
+MODEL_DIGEST = "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364"
+"""The manifest `MODEL` names in the registry, as the service states it in
+`/api/tags`. The local runtime refuses a service whose copy has another."""
+
+MODEL_LICENSE = "Apache-2.0"
+"""As the publisher's page states it, by SPDX identifier; `qmcp.licences`
+admits it."""
+
 MODEL_BYTES = 4_700_000_000
 """About 4.7 GB. Measured from the registry rather than guessed at, and used
 only to refuse a disk that plainly cannot hold it."""
@@ -88,8 +99,30 @@ class Check:
     ollama: str | None = None
     """The path to an existing install, or None."""
 
+    on_path: bool = True
+    """Whether a shell finds the install by name. The installer edits the PATH
+    of new shells only, so one that is here may answer to its full path alone."""
+
+    version: str | None = None
+    """What the install says its version is, or None where it did not say."""
+
     models_dir: str | None = None
     """Where models are kept now, if anything says."""
+
+    @property
+    def command(self) -> str:
+        """How a PowerShell command calls the install."""
+        if self.ollama is None or self.on_path:
+            return "ollama"
+        return f'& "{self.ollama}"'
+
+    @property
+    def installed(self) -> str:
+        """The install in one line, for a person."""
+        if self.ollama is None:
+            return "not installed"
+        return (self.ollama + (f", version {self.version}" if self.version else "")
+                + ("" if self.on_path else ", not on the PATH"))
 
     @property
     def best_volume(self) -> Volume | None:
@@ -131,7 +164,7 @@ class Check:
         for volume in self.volumes:
             mark = "  <- roomiest" if volume is self.best_volume else ""
             lines.append(f"  {volume.human()}{mark}")
-        lines.append(f"ollama: {self.ollama or 'not installed'}")
+        lines.append(f"ollama: {self.installed}")
         lines.append(f"installer: {self.installer or 'none found'}")
         if self.blockers:
             lines.append("blocked:")
@@ -169,22 +202,23 @@ class Plan:
         return "\n".join(lines).rstrip()
 
 
-def look(runner: Any = None) -> Check:
+def look(runner: Any = None, environ: Mapping[str, str] | None = None) -> Check:
     """Measure this machine. Reads only; installs nothing.
 
-    `runner` is injected so this can be tested without a machine underneath it.
+    `runner` and `environ` are injected so this can be tested without a machine
+    underneath it.
     """
+    environ = os.environ if environ is None else environ
     runner = runner or _powershell
     found = Check()
 
     found.volumes = _volumes(runner)
     found.gpu, found.vram_mb = _gpu(runner)
-    found.ollama = shutil.which("ollama")
+    found.ollama, found.on_path = _install(environ)
+    found.version = _version(runner, found.ollama)
     found.installer = "winget" if shutil.which("winget") else None
 
-    import os
-
-    found.models_dir = os.environ.get("OLLAMA_MODELS") or None
+    found.models_dir = environ.get("OLLAMA_MODELS") or None
     return found
 
 
@@ -211,8 +245,8 @@ def plan(check: Check, models_dir: str | None = None) -> Plan:
 
     made.steps.append((
         f'setx OLLAMA_MODELS "{target}"',
-        f"keep the weights on a drive with room; without this they go to the "
-        f"user profile on the system drive"))
+        "keep the weights on a drive with room; without this they go to the "
+        "user profile on the system drive"))
     made.steps.append((
         f'$env:OLLAMA_MODELS = "{target}"',
         "and in this shell, because setx only affects new ones"))
@@ -230,7 +264,7 @@ def plan(check: Check, models_dir: str | None = None) -> Plan:
         r'Start-Process "$env:LOCALAPPDATA\Programs\Ollama\ollama app.exe"',
         "start it again, now that it can see where the weights belong"))
     made.steps.append((
-        f"ollama pull {MODEL}",
+        f"{check.command} pull {MODEL}",
         f"about {MODEL_BYTES / 1e9:.1f} GB, once"))
     # Built separately, because a JSON body inside a shell-quoted argument
     # inside an f-string is three levels of quoting and the middle one loses.
@@ -252,6 +286,26 @@ def _powershell(script: str) -> str:
         ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
         capture_output=True, text=True, encoding="utf-8", errors="replace")
     return done.stdout.strip()
+
+
+def _install(environ: Mapping[str, str]) -> tuple[str | None, bool]:
+    """Where the runtime is, and whether a shell finds it by name: the PATH
+    first, then the folder its Windows installer uses."""
+    named = shutil.which("ollama", path=environ.get("PATH", ""))
+    if named:
+        return named, True
+    local = environ.get("LOCALAPPDATA")
+    usual = Path(local) / "Programs" / "Ollama" / "ollama.exe" if local else None
+    if usual is not None and usual.is_file():
+        return str(usual), False
+    return None, True
+
+
+def _version(runner: Any, ollama: str | None) -> str | None:
+    if ollama is None:
+        return None
+    said = re.search(r"version is (\S+)", runner(f'& "{ollama}" --version 2>&1 | Out-String'))
+    return said.group(1) if said else None
 
 
 def _volumes(runner: Any) -> list[Volume]:
@@ -276,8 +330,13 @@ def _gpu(runner: Any) -> tuple[str | None, int | None]:
         "try { & nvidia-smi --query-gpu=name,memory.total "
         "--format=csv,noheader,nounits } catch { '' }")
     line = out.splitlines()[0].strip() if out.strip() else ""
-    if not line or "," not in line:
-        return (line or None), None
+    if not line:
+        # Any other maker's card, by name. Its memory is left unread: Windows
+        # reports a fixed figure for a card that shares the machine's.
+        named = runner("(Get-CimInstance Win32_VideoController).Name").strip()
+        return (named.splitlines()[0].strip() if named else None), None
+    if "," not in line:
+        return line, None
     name, _, memory = line.partition(",")
     try:
         return name.strip(), int(memory.strip())

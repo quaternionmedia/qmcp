@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from .base import Any, UUID, Field, SQLModel, datetime
 from ..enums import Priority
+from .base import UUID, Any, Field, SQLModel, datetime
 
 
 class MessageCreate(SQLModel):

@@ -47,6 +47,8 @@ server asks nobody who they are.
 | `/v1/instructions/{id}/act` | POST | loopback | Ask consent, then act |
 | `/v1/instructions/voice` | POST | loopback | Take an instruction by speech |
 | `/v1/instructions/voice` | GET | loopback | The spoken instruction's progress |
+| `/v1/model-choices` | GET | loopback | Every app, the local model chosen for it, and what has run ([app-models.md](app-models.md)) |
+| `/v1/model-choices/{project}` | GET | loopback | One app, with every choice made for it |
 | `/v1/voice/vocabulary` | GET | loopback | What can be said, and what each phrase does |
 | `/v1/ahp` | WebSocket | loopback | The Agent Host Protocol's clients: a turn is an instruction acted on ([integrations/agent-host-protocol.md](integrations/agent-host-protocol.md)) |
 
@@ -72,7 +74,7 @@ route: `qmcp selfcheck` and `qmcp dashboard` read and write the database.
 | `/v1/topology/encoding` | GET | any | Which visual channel carries which data axis |
 | `/v1/topology/shape/{kind}` | GET | any | One shape as boxes and arrows, at a level |
 | `/v1/topology/schema/{kind}` | GET | any | The JSON schema of one kind's configuration class |
-| `/v1/topology/relations/{subject}` | GET | loopback | Relations read from the thread archive |
+| `/v1/topology/relations/{subject}` | GET | loopback | Relations read from the thread archive, every source the index reads |
 | `/v1/orchestration/plane` | GET | any | What every shape would do, declared: status, spends, writes, decides, needs, refusals, drift |
 | `/v1/orchestration/runnable` | GET | any | What a hand (`workers`, `budget`, `model`, `built`) could run, and what each shape is short of |
 | `/v1/topologies` | POST | loopback | Save a design, validated through its kind's configuration class |

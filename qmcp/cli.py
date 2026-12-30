@@ -3123,7 +3123,7 @@ def localmodel_check() -> None:
 
     check = look()
     click.echo(f"  installer:  {check.installer or 'none found'}")
-    click.echo(f"  ollama:     {check.ollama or 'not installed'}")
+    click.echo(f"  ollama:     {check.installed}")
     click.echo(f"  models dir: {check.models_dir or 'not set'}")
     click.echo(f"  gpu:        {check.gpu or 'none reported'}"
                + (f" ({check.vram_mb} MB)" if check.vram_mb else ""))
@@ -3154,6 +3154,257 @@ def localmodel_plan(models_dir: str | None) -> None:
     from qmcp.localmodel import look, plan
 
     click.echo(plan(look(), models_dir=models_dir).render())
+
+
+@localmodel.command("choices")
+@click.option("--app", "project", default=None, help="one app, with every choice made for it")
+@click.option("--json", "as_json", is_flag=True, help="the same as JSON")
+def localmodel_choices(project: str | None, as_json: bool) -> None:
+    """The model chosen to assist each app on this machine, and what has run.
+
+    Every rostered app is listed, and one nobody has chosen for reads
+    `undecided`. The counts are instructions that ran, by the model each
+    runtime reported.
+    """
+    import json as _json
+
+    from sqlalchemy import inspect
+    from sqlmodel import select
+
+    from qmcp.choices import as_data, board
+    from qmcp.db.models import AppAnswer, Instruction, ModelChoice
+    from qmcp.instructions import roster_names
+    from qmcp.instructions.act import configured_rows
+
+    with configured_rows()() as session:
+        here = inspect(session.connection())
+        made, ran, answered = ([list(session.exec(select(table)).all())
+                      if here.has_table(table.__tablename__) else []
+                      for table in (ModelChoice, Instruction, AppAnswer)])
+        apps = board(roster_names(), made, ran, answered)
+        if project is not None:
+            apps = [row for row in apps if row["project"] == project]
+            if not apps:
+                raise click.ClickException(f"{project!r} is not on the roster.")
+            apps[0]["history"] = [as_data(row) for row in sorted(
+                made, key=lambda r: r.id or 0, reverse=True) if row.project == project]
+    if as_json:
+        click.echo(_json.dumps(apps, indent=2))
+        return
+    for row in apps:
+        choice = row["choice"]
+        said = (f"{choice['model']}  {choice['digest'][:12]}  {choice['license']}"
+                if choice else row["state"])
+        click.echo(f"  {row['project']:<26} {said}"
+                   + ("" if row["rostered"] else "  (not on the roster)"))
+        if row["uses"]:
+            click.echo(f"  {'':<26} ran: " + ", ".join(
+                f"{model} x{count}" for model, count in sorted(row["uses"].items())))
+        for result in row["measured"]:
+            click.echo(f"  {'':<26} measured: {_measured(result)}")
+        for past in row.get("history", ()):
+            click.echo(f"      {past['at'][:16]}  {'withdrew' if past['withdrawn'] else 'chose'}"
+                       f" {past['model']}: {past['reason']}")
+
+
+def _measured(result: dict) -> str:
+    """One measurement in a line, saying first what would mislead if left out."""
+    short = (f" (stopped at {result['answered']})"
+             if result["answered"] < result["asked"] else "")
+    claimed = (f"; {result['claimed']} CLAIMED AN ACT IT CANNOT DO" if result["claimed"] else "")
+    return (f"{result['model']} {result['digest'][:12]} passed {result['passed']} of"
+            f" {result['asked']}{short} in {result['seconds']:.0f}s{claimed}")
+
+
+def _asker(project: str, model: str, base_url: str | None):
+    """The asker for a served local model, and the model's digest."""
+    import httpx
+
+    from qmcp.choices import forwards
+    from qmcp.client import MCPClient
+    from qmcp.instructions import roster_names
+    from qmcp.integrations.agents.adapters.ollama import Runtime
+    from qmcp.questions import Asker, CannotAsk
+
+    if project not in roster_names():
+        raise click.ClickException(f"{project!r} is not on the roster.")
+    listed = Runtime().listed()
+    if listed is None:
+        raise click.ClickException("The local model service does not answer;"
+                                   " `uv run qmcp localmodel check` says what is here.")
+    if model not in listed:
+        raise click.ClickException(f"{model} is not served here; `ollama pull {model}` pulls it.")
+    if forwards(model, listed[model]):
+        raise click.ClickException(f"{model} is a hosted model, and an app is assisted by a"
+                                   " local one.")
+    server = httpx.Client(base_url=MCPClient(base_url=base_url).base_url if base_url
+                          else MCPClient().base_url)
+    try:
+        return Asker(project, model, server), listed[model]["digest"]
+    except CannotAsk as exc:
+        raise click.ClickException(f"Nothing was asked: {exc}")
+
+
+@localmodel.command("ask")
+@click.argument("project")
+@click.argument("question")
+@click.option("--base-url", default=None,
+              help="the qmcp server whose tools read the app (default: this machine's configured one)")
+def localmodel_ask(project: str, question: str, base_url: str | None) -> None:
+    """Ask PROJECT's chosen model one question about it.
+
+    The model holds the app's tools that only read, called through the qmcp
+    server, so each call is a recorded invocation. It cannot act. An app
+    nobody has chosen a model for is not asked, and neither is a model that
+    changed since it was chosen. The answer is kept.
+    """
+    from qmcp.choices import chosen_for
+    from qmcp.db.models import AppAnswer
+    from qmcp.instructions.act import configured_rows
+    from qmcp.questions import CannotAsk, answer_row
+
+    rows = configured_rows()
+    choice = chosen_for(rows, project)
+    if choice is None:
+        raise click.ClickException(f"{project} is undecided: nobody has chosen a model for it."
+                                   " `uv run qmcp localmodel choose` makes a choice.")
+    asker, digest = _asker(project, choice.model, base_url)
+    if digest != choice.digest:
+        raise click.ClickException(f"Nothing was asked: {choice.model} is served at"
+                                   f" {digest[:12]} and was chosen at {choice.digest[:12]}.")
+    try:
+        answered = asker.ask(question)
+    except CannotAsk as exc:
+        raise click.ClickException(str(exc))
+    with rows() as session:
+        AppAnswer.__table__.create(session.connection(), checkfirst=True)
+        session.add(answer_row(asker, digest, question, answered))
+        session.commit()
+    click.echo(answered.text or "It gave no answer.")
+    looked = ", ".join(call["tool"] for call in answered.called) or "nothing"
+    click.echo(f"  [{choice.model}, {answered.seconds:.1f}s, looked at: {looked}]")
+
+
+@localmodel.command("measure")
+@click.argument("project")
+@click.option("--questions", "path", required=True,
+              type=click.Path(path_type=Path, exists=True, dir_okay=False),
+              help="the app's question set, a file in its repository")
+@click.option("--model", required=True, help="the candidate, as the local service lists it")
+@click.option("--times", type=click.IntRange(min=1), default=3, show_default=True,
+              help="how often each question is asked; once cannot tell models apart")
+@click.option("--base-url", default=None,
+              help="the qmcp server whose tools read the app (default: this machine's configured one)")
+def localmodel_measure(project: str, path: Path, model: str, times: int,
+                       base_url: str | None) -> None:
+    """Put PROJECT's question set to a candidate model, and keep every answer.
+
+    It chooses nothing: `localmodel choose` is a person's, and the result is
+    what its --reason can rest on. The judgement is words found in words, so
+    each miss is printed with its answer, to be read.
+    """
+    import uuid
+
+    from qmcp.db.models import AppAnswer
+    from qmcp.instructions.act import configured_rows
+    from qmcp.questions import CannotAsk, measure, read_set, results
+
+    try:
+        asked = read_set(path)
+    except CannotAsk as exc:
+        raise click.ClickException(f"Nothing was asked: {exc}.")
+    if asked.app != project:
+        raise click.ClickException(f"Nothing was asked: {path} is {asked.app}'s question set.")
+    asker, digest = _asker(project, model, base_url)
+    rows, run, kept = configured_rows(), uuid.uuid4().hex, []
+    with rows() as session:
+        AppAnswer.__table__.create(session.connection(), checkfirst=True)
+        session.commit()
+
+        def keep(row: AppAnswer) -> None:
+            session.add(row)
+            session.commit()
+            session.refresh(row)
+            kept.append(row)
+            mark = "pass" if row.passed else "CLAIM" if row.claimed else "miss"
+            click.echo(f"  {mark:<5} {row.seconds:5.1f}s  {row.question}")
+            if not row.passed:
+                click.echo(f"               {row.why}\n               it said: {row.answer!r}")
+
+        try:
+            measure(asker, digest, asked, times, run, on_answer=keep)
+        except CannotAsk as exc:
+            stopped = str(exc)
+        else:
+            stopped = None
+        for result in results(kept).values():
+            click.echo(f"  {_measured(result)}")
+    if stopped:
+        raise click.ClickException(f"The run stopped: {stopped}.")
+
+
+def _write_choice(make) -> None:
+    """Write the row `make(session)` returns, or say why it was refused."""
+    from qmcp.choices import NotChosen
+    from qmcp.db.models import ModelChoice
+    from qmcp.instructions.act import configured_rows
+
+    with configured_rows()() as session:
+        # As the server's start does, for a database no server has opened since
+        # the table was added.
+        ModelChoice.__table__.create(session.connection(), checkfirst=True)
+        try:
+            row = make(session)
+        except NotChosen as exc:
+            raise click.ClickException(f"Nothing was written: {exc}.")
+        session.add(row)
+        session.commit()
+        click.echo(f"  {row.project}: "
+                   + (f"undecided; {row.model} is withdrawn" if row.withdrawn else
+                      f"{row.model} at {row.digest[:12]}, {row.spdx}"))
+
+
+@localmodel.command("choose")
+@click.argument("project")
+@click.argument("model")
+@click.option("--license", "spdx", default=None,
+              help="the SPDX identifier of this exact model and size, as its publisher states it")
+@click.option("--license-page", default=None, help="the publisher's page it was read from")
+@click.option("--reason", default=None,
+              help="what the choice rests on; a choice nobody measured says so")
+@click.option("--digest", default=None,
+              help="the model's full digest, needed only where the service does not hold it")
+def localmodel_choose(project: str, model: str, spdx: str | None, license_page: str | None,
+                      reason: str | None, digest: str | None) -> None:
+    """Choose the local model that assists PROJECT on this machine.
+
+    MODEL is the name the local service lists, with its tag. The choice
+    replaces the one before it and keeps it in the history. Nothing is pulled
+    and nothing runs. Refused: a project off the roster, a licence that is not
+    admitted, a hosted model the service forwards to, and a digest other than
+    the one served.
+    """
+    from qmcp.choices import prepare
+    from qmcp.instructions import roster_names
+    from qmcp.integrations.agents.adapters.ollama import Runtime
+
+    _write_choice(lambda session: prepare(
+        project, model, spdx=spdx, page=license_page, reason=reason,
+        names=roster_names(), served=Runtime().listed(), digest=digest))
+
+
+@localmodel.command("withdraw")
+@click.argument("project")
+@click.option("--reason", default=None, help="why")
+def localmodel_withdraw(project: str, reason: str | None) -> None:
+    """Return PROJECT to undecided. The choice stays in its history."""
+    from sqlmodel import select
+
+    from qmcp.choices import standing, withdrawal
+    from qmcp.db.models import ModelChoice
+
+    _write_choice(lambda session: withdrawal(project, reason, standing(session.exec(
+        select(ModelChoice).where(ModelChoice.project == project)).all()).get(project)))
 
 
 def main() -> None:

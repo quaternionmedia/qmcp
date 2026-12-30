@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import inspect
 
+import pytest
+
 from qmcp.client.mcp_client import MCPClient, default_base_url
 from qmcp.config import get_settings
 
@@ -45,6 +47,7 @@ def test_the_toolset_default_is_derived_at_construction() -> None:
     A plain literal would be evaluated at import and could not follow
     `QMCP_PORT`; a factory is called per instance.
     """
+    pytest.importorskip("pydantic_ai", reason="needs the pydantic-ai extra")
     from qmcp.integrations.pydantic_ai.toolsets import QMCPToolset
 
     assert QMCPToolset().base_url == default_base_url()

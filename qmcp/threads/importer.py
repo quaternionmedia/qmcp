@@ -23,9 +23,10 @@ from __future__ import annotations
 
 import json
 import zipfile
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 # The member of the archive that holds the conversations, in both services'
 # exports; the search is by suffix so a nested layout still resolves.

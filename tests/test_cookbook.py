@@ -15,14 +15,13 @@ from qmcp.cookbook.mcp_tools import (
     require_invocation_id,
 )
 from qmcp.cookbook.persistence import (
+    AgentRun,
     Artifact,
     FlowPersistence,
     FlowRun,
-    AgentRun,
     MCPInvocation,
     init_db,
 )
-
 
 # ---------------------------------------------------------------------------
 # Agent builder tests
@@ -34,7 +33,7 @@ class TestLocalLLMConfig:
 
     def test_defaults(self):
         config = LocalLLMConfig(
-            model="llama3.1",
+            model="qwen2.5:7b",
             base_url="http://localhost:11434/v1",
         )
         assert config.api_key == "local"
@@ -72,7 +71,8 @@ class TestBuildLocalAgent:
         pytest.importorskip("pydantic_ai.providers.openai", reason=_reason)
         pytest.importorskip("pydantic_ai.models.openai", reason=_reason)
 
-        from unittest.mock import patch, MagicMock
+        from unittest.mock import MagicMock, patch
+
         from pydantic import BaseModel
 
         class Output(BaseModel):
@@ -239,6 +239,7 @@ class TestMCPToolInvokerWithPersistence:
     def test_invoke_persists_invocation(self, tmp_path):
         """Invoker logs MCP call to persistence when provided."""
         from unittest.mock import patch
+
         from qmcp.schemas.mcp import ToolInvokeResponse
 
         db_path = str(tmp_path / "test.db")
@@ -281,6 +282,7 @@ class TestMCPToolInvokerWithoutPersistence:
     def test_invoke_works_standalone(self):
         """Invoker works without persistence — no DB writes."""
         from unittest.mock import patch
+
         from qmcp.schemas.mcp import ToolInvokeResponse
 
         mock_response = ToolInvokeResponse(
@@ -301,6 +303,7 @@ class TestMCPToolInvokerWithoutPersistence:
     def test_invoke_raises_on_error(self):
         """Invoker raises RuntimeError when MCP tool returns an error."""
         from unittest.mock import patch
+
         from qmcp.schemas.mcp import ToolInvokeResponse
 
         mock_response = ToolInvokeResponse(
@@ -329,13 +332,13 @@ class TestCookbookPackageImports:
 
     def test_all_symbols_importable(self):
         from qmcp.cookbook import (  # noqa: F401 -- the import is the assertion
+            FlowPersistence,
             LocalLLMConfig,
+            MCPToolInvoker,
             build_local_agent,
             build_qmcp_agent,
-            FlowPersistence,
-            init_db,
-            MCPToolInvoker,
             check_health,
+            init_db,
             invoke_tool,
         )
         # Just verify they're callable / classes
