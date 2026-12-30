@@ -60,7 +60,7 @@ def test_the_conversations_are_listed_newest_first(app):
 def test_a_search_that_finds_nothing_says_what_there_is(app):
     found = law.looksatwords_conversations({"search": "PRINTER"})
     assert [row["title"] for row in found["conversations"]] == ["The broken printer"]
-    missed = law.looksatwords_conversations({"search": "football"})
+    missed = law.looksatwords_conversations({"search": "the football"})
     assert missed["count"] == 0 and "Choosing a paint" in missed["titles_there_are"]
 
 
@@ -113,13 +113,50 @@ def test_every_tool_reads_and_says_so(app):
     assert {method for method, _ in app.asked} == {"GET"}
 
 
+@pytest.mark.parametrize("title", ["Planning the spring show", "the spring show",
+                                   "the conversation about the spring show", "SPRING"])
+def test_a_title_or_its_telling_words_find_the_conversation(app, title):
+    assert law.looksatwords_conversation({"title": title})["id"] == 1
+    assert law.looksatwords_transcript({"title": title})["id"] == 1
+
+
+def test_a_collection_is_found_by_its_name(app):
+    assert law.looksatwords_collection({"name": "spring show"})["id"] == 1
+
+
+@pytest.mark.parametrize("title", ["the football match", "the", "print", "the broken promise"])
+def test_a_title_nobody_gave_is_refused_with_the_titles_there_are(app, title):
+    with pytest.raises(AppError, match="no titles match .* 2: The broken printer"):
+        law.looksatwords_transcript({"title": title})
+
+
+def test_words_two_titles_hold_are_not_guessed_between(app):
+    rows = json.loads(json.dumps(ANSWERS["/api/conversations"]))
+    rows[1]["title"] = "The spring show, again"
+    app.routes["/api/conversations"] = rows
+    with pytest.raises(AppError, match="2 titles match") as refused:
+        law.looksatwords_conversation({"title": "spring show"})
+    assert "Choosing a paint" not in str(refused.value)
+
+
+def test_a_full_title_wins_over_one_that_holds_it(app):
+    rows = json.loads(json.dumps(ANSWERS["/api/conversations"]))
+    rows[1]["title"] = "Planning the spring show again"
+    app.routes["/api/conversations"] = rows
+    assert law.looksatwords_conversation({"title": "planning the spring show"})["id"] == 1
+
+
+def test_the_analysis_says_where_what_was_said_is(app):
+    assert "looksatwords_transcript" in law.looksatwords_conversation({"id": 1})["note"]
+
+
 def test_an_id_stays_one_segment_of_the_path():
     assert segment("../database/export") == "..%2Fdatabase%2Fexport"
 
 
-@pytest.mark.parametrize("given", [{}, {"id": None}, {"id": ""}])
+@pytest.mark.parametrize("given", [{}, {"id": None}, {"id": ""}, {"title": " "}])
 def test_no_id_is_refused_before_anything_is_asked(app, given):
-    with pytest.raises(ValueError, match="id is required"):
+    with pytest.raises(ValueError, match="id or title is required"):
         law.looksatwords_conversation(given)
     assert app.asked == []
 

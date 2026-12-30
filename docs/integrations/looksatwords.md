@@ -26,11 +26,15 @@ it read the archive.
 | Tool | Input | Output |
 |---|---|---|
 | `looksatwords_conversations` | `search`, optional: words, any of which the title carries | `conversations`, newest first and at most `LIST_ROWS`: each one's `id`, `title`, `created_at`, and its counts of `speakers`, `topics` and `tangents`. `count`: how many there are. `titles_there_are`, only when a search finds none |
-| `looksatwords_conversation` | `id` | `speakers`, each with `messages`, `words` and `mood`; `topics`, strongest first; `tangents`, each with what it began with and whether it came back; `mood`, `messages`, `words` and `commonest_words` |
-| `looksatwords_transcript` | `id`; `start`, optional, in characters | `text`, at most `TRANSCRIPT_CHARS` of it, and `next_start`, null at the end |
+| `looksatwords_conversation` | `title` or `id` | `speakers`, each with `messages`, `words` and `mood`; `topics`, strongest first; `tangents`, each with what it began with and whether it came back; `mood`, `messages`, `words` and `commonest_words`; and `note`, which says that what was said is in the transcript |
+| `looksatwords_transcript` | `title` or `id`; `start`, optional, in characters | `text`, at most `TRANSCRIPT_CHARS` of it, and `next_start`, null at the end |
 | `looksatwords_collections` | none | Each collection's `id`, `name`, `description`, and its counts of `conversations`, `messages` and `words` |
-| `looksatwords_collection` | `id` | `conversations`, each with its `mood`; `speakers`; `mood`, `messages`, `words` and `commonest_words` over all of them |
+| `looksatwords_collection` | `name` or `id` | `conversations`, each with its `mood`; `speakers`; `mood`, `messages`, `words` and `commonest_words` over all of them |
 | `looksatwords_health` | none | looksatwords' own answer |
+
+A title or a name may be given in full or by the words that tell it apart, such
+as *the spring show* for *Planning the spring show*. When none or several match,
+the tool raises an error listing what there is, and guesses at none.
 
 `words` counts the words looksatwords' analysis keeps, which leaves out common
 ones such as *the*: it is less than the length of the text. A mood is its

@@ -36,13 +36,6 @@ def segment(value: Any) -> str:
     return quote(str(value), safe="")
 
 
-def required(params: dict[str, Any], key: str) -> Any:
-    value = params.get(key)
-    if value is None or value == "":
-        raise ValueError(f"{key} is required")
-    return value
-
-
 class AppReader:
     """The app `name`, at the address the settings give it. `example` is an
     address for the message that says there is none. A test sets `transport`."""
