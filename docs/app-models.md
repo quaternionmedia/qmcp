@@ -50,11 +50,12 @@ where a person read it.
 
 ## What an act does with it
 
-`--runtime local` takes the model chosen for the instruction's project. The
-written consent on the human queue names it. A service that does not hold that model,
-or holds another one under its name, ends the act before anybody is asked. A
-runtime that takes no model, such as a coding assistant's command line, runs
-as it does without a choice, and is counted under its own name in brackets.
+`--runtime local`, and `--topology` with each of its agents, takes the model
+chosen for the instruction's project. The written consent on the human queue
+names it. A service that does not hold that model, or holds another one under
+its name, ends the act before anybody is asked. A runtime that takes no model,
+such as a coding assistant's command line, runs as it does without a choice,
+and is counted under its own name in brackets.
 
 ## Asking an app's model
 

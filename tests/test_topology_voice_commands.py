@@ -213,7 +213,7 @@ def test_crosscheck_runs_its_composed_designs_after_checking(monkeypatch, tmp_pa
     received = {}
 
     class FakeCrossCheck:
-        def __init__(self, prompt, runtime_factory, *, perspectives, checker_count):
+        def __init__(self, prompt, runtime_factory, *, perspectives, checker_count, names):
             received["checker_count"] = checker_count
 
         def run(self, brief, on_event=None):

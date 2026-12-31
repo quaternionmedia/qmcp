@@ -82,6 +82,21 @@ def _read_file_paths(reads: Any) -> set[str]:
     return paths
 
 
+def disagreement(answers: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Where the agents asked for a verdict stand, by name, or None when none was.
+
+    `split` is whether both a yes and a no were counted. An agent whose
+    response was not counted is under `none`, on neither side.
+    """
+    sides: dict[str, list[str]] = {"yes": [], "no": [], "none": []}
+    for answer in answers:
+        if answer["verdict"] is not None:
+            sides[answer["verdict"]].append(answer["name"])
+    if not any(sides.values()):
+        return None
+    return {"split": bool(sides["yes"] and sides["no"]), **sides}
+
+
 def _local_runtime() -> AgentRuntime:
     """A local reader with retries disabled so each request consumes the cap."""
     from qmcp.integrations.agents.adapters.ollama import Runtime
@@ -108,6 +123,7 @@ class CrossCheckRuntime:
         *,
         perspectives: tuple[str, ...] | None = None,
         checker_count: int | None = None,
+        names: tuple[str, ...] | None = None,
     ) -> None:
         self.prompt = prompt
         self.runtime_factory = runtime_factory
@@ -119,6 +135,9 @@ class CrossCheckRuntime:
         self.perspectives = perspectives or PERSPECTIVES[:count]
         if len(self.perspectives) != count:
             raise ValueError("crosscheck perspective count does not match checker_count")
+        self.names = names or tuple(f"checker {n}" for n in range(1, count + 1))
+        if len(self.names) != count:
+            raise ValueError("crosscheck name count does not match checker_count")
         self.max_chat_requests = count * MAX_REQUESTS_PER_CHECKER
         self.command = self._consent_description()
 
@@ -294,6 +313,15 @@ class CrossCheckRuntime:
                 f"Incomplete: {len(self.perspectives) - completed} checker(s) failed or returned "
                 "an invalid response; they are not counted as NO votes."
             )
+        answers = [
+            {
+                "name": name,
+                "verdict": {True: "yes", False: "no", None: "none"}[result["verdict"]],
+                "reason": result["reason"],
+                "text": result["text"],
+            }
+            for name, result in zip(self.names, results, strict=True)
+        ]
         return AgentOutcome(
             text="\n".join(lines),
             exit_code=0 if completed == len(self.perspectives) else 1,
@@ -307,6 +335,8 @@ class CrossCheckRuntime:
                 "unknown_model_call_counts": unknown_call_counts,
                 "max_model_calls": self.max_chat_requests,
                 "checkers": results,
+                "answers": answers,
+                "disagreement": disagreement(answers),
             },
         )
 
@@ -320,4 +350,5 @@ __all__ = [
     "PERSPECTIVES",
     "REQUEST_TIMEOUT_SECONDS",
     "checker_prompt",
+    "disagreement",
 ]

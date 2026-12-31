@@ -408,7 +408,7 @@ sure it can fail.
 ## Acting on an instruction
 
 ```bash
-uv run qmcp instructions act <id> --runtime NAME [--budget N] [--cwd PATH] [--voice]
+uv run qmcp instructions act <id> (--runtime NAME | --topology NAME) [--budget N] [--cwd PATH] [--voice]
 ```
 
 A worker takes a recorded instruction, declares what it may spend, asks
@@ -515,10 +515,66 @@ second timeout is a failed run.
 
 | Route | What it does |
 |---|---|
-| `POST /v1/instructions/{id}/act` | `{runtime, budget?, cwd?, voice?}`; runs the command in a process of its own, as the spoken route does; `202` once started, `404` for no such instruction, `409` while a conversation or an act runs, `422` for a runtime no adapter declares |
+| `POST /v1/instructions/{id}/act` | `{runtime or topology, budget?, cwd?, voice?}`; runs the command in a process of its own, as the spoken route does; `202` once started, `404` for no such instruction or no such saved design, `409` while a conversation or an act runs, `422` for a runtime no adapter declares, for both or neither of `runtime` and `topology`, or for a saved design where the instruction's project is unresolved |
 
 `GET /v1/instructions/voice` reports an act as it reports a conversation, with
 `kind: act`.
+
+### Several agents on one instruction
+
+`topology` in place of `runtime` puts several local agents behind the same
+consent, one act at a time as any other:
+
+```text
+POST /v1/instructions/{id}/act   {"topology": "topology-crosscheck", "budget": 1, "cwd": "<clone>"}
+```
+
+`uv run qmcp instructions act <id> --topology NAME` is the same act.
+
+| `topology` | What runs |
+|---|---|
+| `topology-crosscheck` | Independent checkers, each asked whether the project's files support one claim |
+| any other name | The design saved under that name for the instruction's project ([topologies.md](../agentframework/topologies.md)); the route cannot create or change one |
+
+The instruction's text is the claim, or the task a saved design is given. To
+have one agent's answer checked, record that answer as a new instruction with
+its `project` stated, and act on it with `topology-crosscheck`. A question is
+not a claim: a checker answers only yes or no.
+
+The consent names every agent's exact prompt, or the saved design's whole tree,
+with the ceiling on model requests. One approve covers the topology's one run.
+A design that changed after the consent was asked does not run. Each agent has
+the local runtime's read-only file tools and none of qmcp's own, is told
+nothing of the project's earlier instructions, and runs on the model chosen for
+the project, which the consent names ([app-models.md](../app-models.md)), or on
+the local runtime's default where none is chosen.
+
+The agents run one after another, and each request may take its full time limit,
+so an act on a slow machine can last many minutes. The routes that start an act
+or a conversation answer `409` until it ends.
+
+The row's `detail.outcome` holds what a page shows:
+
+| Field | What it holds |
+|---|---|
+| `answers` | One entry per agent, in the order they ran: `name`, `text`, `verdict` and `reason` |
+| `disagreement` | `split`, true when both a yes and a no were counted, and the agents' names under `yes`, `no` and `none`. Null when no agent was asked for a verdict |
+
+`verdict` is `yes`, `no`, or `none` for a checker whose response was not
+counted: it failed, broke the format, or cited a file it did not read, and
+`reason` says which. It is null for an agent asked for a report, whose `reason`
+is null too. An agent of a design composed into another is named
+`<design>/<agent>`. A cross-check in which any checker was not counted ends
+`failed`, with its answers on the row all the same. `outcome_text` is the whole
+report as prose.
+
+A design that exists and cannot run, such as one with no components, is refused
+by the command after the `202`. The row stays as it was, and
+`GET /v1/instructions/voice` gives the exit code and the reason.
+
+What this cannot do is make agreement mean correctness: the checkers are one
+model asked in different words, and they report votes without deciding.
+`walkthrough/15-agents-check-one-claim.md` runs it.
 
 ### The AHP runtime
 
