@@ -16,7 +16,9 @@ uv run qmcp localmodel withdraw <name> --reason "why"
 ```
 
 An app nobody has chosen for reads `undecided`, and its instructions run on
-`qmcp.localmodel.MODEL`. A choice replaces the one before it; every row is
+`qmcp.localmodel.MODEL`. Where the service does not hold that one, a model
+chosen for another app stands in: the one most apps have, at the digest it was
+chosen at. A choice replaces the one before it; every row is
 kept. Nothing is pulled and nothing runs when a choice is made.
 
 A choice is refused, and nothing is written, when:
@@ -52,10 +54,11 @@ where a person read it.
 
 `--runtime local`, and `--topology` with each of its agents, takes the model
 chosen for the instruction's project. The written consent on the human queue
-names it. A service that does not hold that model, or holds another one under
-its name, ends the act before anybody is asked. A runtime that takes no model,
-such as a coding assistant's command line, runs as it does without a choice,
-and is counted under its own name in brackets.
+names it, and says when it is standing in. A service that does not hold the
+chosen model, or holds another one under its name, ends the act before anybody
+is asked, and so does one that holds neither qmcp's own nor any chosen one. A
+runtime that takes no model, such as a coding assistant's command line, runs as
+it does without a choice, and is counted under its own name in brackets.
 
 ## Asking an app's model
 

@@ -11,6 +11,8 @@ expires after `CONSENT_SECONDS`, and the row then reads `unanswered`.
 Where a person chose a model for the project (`qmcp.choices`) and the runtime
 takes one, the act runs on that model at the digest chosen, and the consent
 names it. If the service does not hold it, nothing is asked and nothing runs.
+Where nobody chose one and qmcp's own is not ready, a model chosen for another
+project stands in, and the consent says so (`qmcp.choices.standing_in`).
 
 An instruction an answer on the human queue recorded is not asked about again:
 that answer is the consent (`qmcp.instructions.answered`). The act reads it
@@ -34,7 +36,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from qmcp.choices import chosen_for
+from qmcp.choices import chosen_for, standing_in
 from qmcp.db.models import (
     Instruction,
     InstructionSource,
@@ -158,7 +160,7 @@ def clone_for(rows: Rows, instruction_id: str, project: str | None,
 
 def consent_prompt(row: Instruction, clone: Clone, runtime: str, budget: Budget,
                    carried: int = 0, spoken: bool = False, command: str | None = None,
-                   model: str | None = None) -> str:
+                   model: str | None = None, chosen_for: str | None = None) -> str:
     """What the person at the gate is asked, in full, because they may not be
     the person who recorded the instruction.
 
@@ -167,7 +169,8 @@ def consent_prompt(row: Instruction, clone: Clone, runtime: str, budget: Budget,
     clone is not named: an absolute path read character by character kept a
     consent talking for half a minute. The written prompt keeps everything,
     and names the `command` a runtime that runs one will run and the `model`
-    chosen for the project, where there is one.
+    chosen for the project, where there is one. A model `chosen_for` another
+    project is named as standing in.
     """
     if spoken:
         from qmcp.integrations.voice.adapter import counted
@@ -180,13 +183,19 @@ def consent_prompt(row: Instruction, clone: Clone, runtime: str, budget: Budget,
         asked = row.text.strip()
         asked += "" if asked.endswith((".", "?", "!")) else "."
         command_note = f" The command is {command}." if command else ""
+        if model and chosen_for not in (None, row.project):
+            command_note += f" It is {model}, chosen for {chosen_for} and standing in."
         return (f"Run in {row.project or 'no project'}: {asked} "
                 f"{how}, {counted(budget.authorised, 'run')}{remembers}."
                 f"{command_note}")
     history_note = (f", carrying {carried} earlier instruction(s) from qmcp's record"
                     if carried else "")
     command_note = f", command `{command}`" if command else ""
-    command_note += f", model {model}, chosen for this project" if model else ""
+    if model and chosen_for in (None, row.project):
+        command_note += f", model {model}, chosen for this project"
+    elif model:
+        command_note += (f", model {model}, chosen for {chosen_for} and standing in: nobody has"
+                         " chosen one for this project, and qmcp's own is not ready here")
     return (f"Act on the instruction: {row.text} "
             f"Project {row.project or 'unresolved'}, clone {clone.cwd}, "
             f"runtime {runtime}{command_note}, budget {budget.authorised} run(s){history_note}.")
@@ -312,6 +321,19 @@ def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: A
                          declared=declared, cwd=str(clone.cwd), carried=carried,
                          why=(f"{choice.model} is chosen for {project} and is not ready, so"
                               f" nothing was asked and nothing ran: {missing}."))
+    elif hasattr(runtime, "with_model") and hasattr(runtime, "ready"):
+        missing = runtime.ready()
+        if missing:
+            # An answer already given named no stand-in, so it consents to none.
+            for other in standing_in(rows) if given is None else ():
+                candidate = runtime.with_model(other.model, other.digest)
+                if candidate.ready() is None:
+                    runtime, choice = candidate, other
+                    break
+            else:
+                return Acted(instruction_id=instruction_id, status=status, stages=tuple(reached),
+                             declared=declared, cwd=str(clone.cwd), carried=carried,
+                             why=f"nothing was asked and nothing ran: {missing}.")
 
     if given is not None:
         # --- the answer already given ---------------------------------------------
@@ -329,7 +351,8 @@ def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: A
     command = getattr(runtime, "command", None)
     told = len(carried) if getattr(runtime, "uses_history", True) else 0
     prompt = consent_prompt(row, clone, runtime_name, budget, carried=told, command=command,
-                            model=choice.model if choice is not None else None)
+                            model=choice.model if choice is not None else None,
+                            chosen_for=choice.project if choice is not None else None)
     while True:
         try:
             client.create_human_request(
@@ -339,7 +362,9 @@ def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: A
                          "cwd": str(clone.cwd), "runtime": runtime_name,
                          "carried": list(carried), "spend": declared,
                          "spoken": consent_prompt(row, clone, runtime_name, budget,
-                                                  carried=told, spoken=True, command=command)})
+                                                  carried=told, spoken=True, command=command,
+                                                  model=choice.model if choice else None,
+                                                  chosen_for=choice.project if choice else None)})
             break
         except HumanRequestConflictError:
             # Acted on before: the earlier consent stands as its own record,
@@ -348,7 +373,11 @@ def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: A
             request_id = f"instruction-{instruction_id}-{attempt}"
     _update(rows, instruction_id, status=InstructionStatus.ASKING,
             consent_request_id=request_id, runtime=runtime_name, cwd=str(clone.cwd),
-            declared=declared, detail={"clone": clone.detail(), "continuity": list(carried)})
+            declared=declared, detail={
+                "clone": clone.detail(), "continuity": list(carried),
+                # What a page shows beside the question, as the prompt says it.
+                "model": ({"name": choice.model, "chosen_for": choice.project}
+                          if choice is not None else None)})
     if on_event:
         on_event("asking", request_id)
 

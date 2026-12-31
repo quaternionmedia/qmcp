@@ -189,3 +189,33 @@ def test_reading_a_thread_over_http_spends_nothing(tmp_path):
 def test_a_thread_that_is_not_there_is_a_404(tmp_path):
     indexed(tmp_path, [entry()])
     assert client_for(tmp_path).get("/v1/threads/claude/nope").status_code == 404
+
+
+def test_rebuilds_at_once_lose_nothing_and_a_reader_always_finds_an_index(tmp_path, monkeypatch):
+    """Mutation: drop the lock, or write the index in place."""
+    import json
+    import threading
+    import time
+
+    from qmcp.threads import service
+
+    kept = tmp_path / service.index_module.INDEX_NAME
+    kept.write_text(json.dumps({"threads": [], "totals": {}}), encoding="utf-8")
+    inside, most, missing = [], [], []
+
+    def slow(_sources):
+        inside.append(1)
+        most.append(len(inside))
+        time.sleep(0.05)
+        inside.pop()
+        return []
+
+    monkeypatch.setattr(service.index_module, "build", slow)
+    working = [threading.Thread(target=service._reindex, args=(tmp_path, tmp_path / "none"))
+               for _ in range(4)]
+    for one in working:
+        one.start()
+    while any(one.is_alive() for one in working):
+        if service.index_at(tmp_path) is None:
+            missing.append(1)
+    assert max(most) == 1 and len(most) == 4 and not missing

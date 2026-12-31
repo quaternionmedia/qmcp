@@ -40,6 +40,9 @@ class _Agents:
     def __call__(self):
         return self
 
+    def ready(self):
+        return None
+
     def run(self, brief, on_event=None):
         self.briefs.append(brief)
         return AgentOutcome(text=self.texts[len(self.briefs) - 1], exit_code=0, spent=0,
@@ -156,7 +159,8 @@ def test_every_agent_runs_on_the_model_chosen_for_the_project(
     service.create_topology({"project": PROJECT, "name": "votes", "description": "v",
                              "topology_type": "crosscheck", "config": {}})
     monkeypatch.setattr(act_module, "chosen_for",
-                        lambda rows, project: SimpleNamespace(model="small:1b", digest="abc"))
+                        lambda rows, project: SimpleNamespace(model="small:1b", digest="abc",
+                                                              project=project))
     held, absent = _Choosable(YES, YES, YES), _Choosable(missing="it is not served")
 
     row, consent = _through(inbox, clone, name, held, client=service)

@@ -376,3 +376,21 @@ def test_an_unknown_kind_has_no_schema_and_the_404_lists_the_kinds(shapes_only):
     assert answer.status_code == 404
     assert "debate" in answer.json()["detail"]
     assert "council" in answer.json()["detail"]
+
+
+def test_no_route_that_reads_the_archive_runs_on_the_event_loop(tmp_path):
+    """A survey of every conversation has held the server for most of a minute,
+    and an act asked for meanwhile was lost.
+
+    Mutation: make one a coroutine again and this fails."""
+    from inspect import iscoroutinefunction
+
+    from qmcp.threads import service
+
+    app = FastAPI()
+    ts.register_readings(app, tmp_path, tmp_path / "sessions")
+    service.register(app, tmp_path, tmp_path / "sessions")
+    archive = ("/v1/threads", "/v1/topology/relations")
+    reading = [r for r in app.routes if r.path.startswith(archive)]
+    assert len(reading) > 5
+    assert not [r.path for r in reading if iscoroutinefunction(r.endpoint)]
