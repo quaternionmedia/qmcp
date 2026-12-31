@@ -13,6 +13,7 @@ from typing import Any
 from qmcp import orchestration as plane
 from qmcp.agentframework.models.enums import TopologyType
 from qmcp.integrations.agents import AgentOutcome, AgentRuntime, Brief, OnEvent
+from qmcp.integrations.agents.crosscheck import disagreement
 from qmcp.topology_designs import split_reference
 
 NAME = "topology-design"
@@ -57,6 +58,11 @@ def _entry(name: str, outcome: AgentOutcome, calls: int | None, *,
         "text": outcome.text,
         "model_calls": calls or 0,
         "model_call_count_unknown": calls is None or unknown,
+        # One row per agent. A cross-check is one entry holding several; any
+        # other agent is asked for a report and not for a verdict.
+        "answers": outcome.detail.get("answers") or [
+            {"name": name, "verdict": None, "reason": None, "text": outcome.text}
+        ],
     }
 
 
@@ -521,6 +527,7 @@ class TopologyDesignRuntime:
         self._made = 0
         outputs, error = self._execute(self._snapshot, self.request.prompt, brief, on_event)
         calls = sum(item["model_calls"] for item in outputs)
+        answers = [answer for item in outputs for answer in item["answers"]]
         text = error or "\n\n".join(
             f"{item['name']}: {item['text']}" for item in outputs
         )
@@ -535,7 +542,8 @@ class TopologyDesignRuntime:
                     "model_call_count_unknown": any(
                         item.get("model_call_count_unknown") for item in outputs
                     ),
-                    "components": [item["name"] for item in outputs]},
+                    "components": [item["name"] for item in outputs],
+                    "answers": answers, "disagreement": disagreement(answers)},
         )
 
     def _execute(
@@ -561,6 +569,11 @@ class TopologyDesignRuntime:
             child_outputs, error = self._execute(
                 child, task, brief, on_event, prior=prior
             )
+            for item in child_outputs:
+                item["answers"] = [
+                    {**answer, "name": f"{child.name}/{answer['name']}"}
+                    for answer in item["answers"]
+                ]
             outputs.extend(child_outputs)
             if error:
                 return outputs, error
@@ -590,6 +603,7 @@ class TopologyDesignRuntime:
             runtime_factory=self.runtime_factory,
             perspectives=tuple(item["instruction"] for item in checkers) or None,
             checker_count=len(checkers) or int(node.config.get("num_checkers", 3)),
+            names=tuple(item["name"] for item in checkers) or None,
         )
         outcome = runtime.run(
             Brief(instruction=task, cwd=brief.cwd, project=brief.project),

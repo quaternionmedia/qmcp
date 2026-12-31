@@ -2304,6 +2304,9 @@ def instructions_show(instruction_id: str, base_url: str | None) -> None:
 @click.option("--runtime", "runtime_name", default=None, envvar="QMCP_AGENT_RUNTIME",
               help="which agent carries it out, by the name its adapter declares;"
                    " required, or set QMCP_AGENT_RUNTIME. There is no default.")
+@click.option("--topology", default=None,
+              help="in place of --runtime, several local agents: topology-crosscheck, or a"
+                   " design saved for the instruction's project")
 @click.option("--budget", default=0, type=int, show_default=True,
               help="runs this command may make; 0 declares what would be asked and stops")
 @click.option("--cwd", type=click.Path(path_type=Path), default=None,
@@ -2319,9 +2322,11 @@ def instructions_show(instruction_id: str, base_url: str | None) -> None:
               help="where that engine listens, with --voice (default: the adapter's own)")
 @click.option("--poll-interval", default=1.0, type=float, show_default=True,
               help="seconds between reads of the pending listing while the consent waits")
-def instructions_act(instruction_id: str, runtime_name: str | None, budget: int,
-                     cwd: Path | None, voice: bool, base_url: str | None, engine: str,
-                     engine_url: str | None, poll_interval: float) -> None:
+@click.pass_context
+def instructions_act(ctx: click.Context, instruction_id: str, runtime_name: str | None,
+                     topology: str | None, budget: int, cwd: Path | None, voice: bool,
+                     base_url: str | None, engine: str, engine_url: str | None,
+                     poll_interval: float) -> None:
     """Act on one instruction: declare the spend, ask consent, run only on approve.
 
     The clone is --cwd when it is given; without it, the clone the project's
@@ -2339,23 +2344,42 @@ def instructions_act(instruction_id: str, runtime_name: str | None, budget: int,
     --budget is the number of runs this command may make, and 0 is the
     default: it resolves the clone, declares what would be asked, and stops.
     --runtime has no default. `scripted` runs nothing and is for checks.
+    --topology stands in place of it, and of QMCP_AGENT_RUNTIME.
     """
+    import httpx
+    from click.core import ParameterSource
+
     from qmcp.client import MCPClient
     from qmcp.instructions.act import NoSuchInstruction, act
     from qmcp.integrations.agents import runtime_named, runtime_names
     from qmcp.spend import Budget, render
 
-    if not runtime_name:
+    if topology and ctx.get_parameter_source("runtime_name") is ParameterSource.COMMANDLINE:
+        raise click.UsageError("--runtime and --topology are two ways to run it; pass one.")
+    if not topology and not runtime_name:
         raise click.UsageError(
             "--runtime is required and has no default: a default that ran an agent would"
             " be a paid call nobody chose. Pass one of "
             f"{', '.join(runtime_names())}, or set QMCP_AGENT_RUNTIME.")
-    try:
-        runtime = runtime_named(runtime_name)
-    except KeyError as exc:
-        raise click.UsageError(str(exc.args[0]))
-
     client = MCPClient(base_url=base_url) if base_url else MCPClient()
+    if topology:
+        from qmcp.integrations.agents.topologies import topology_named
+
+        row = _instruction_row(instruction_id)
+        if not row:
+            raise SystemExit(f"Instruction '{instruction_id}' not found."
+                             " `qmcp instructions list` shows the inbox.")
+        try:
+            runtime = topology_named(topology, row["text"], row["project"], client)
+        except (httpx.HTTPError, ValueError) as exc:
+            raise SystemExit(f"topology {topology} cannot run, so nothing was asked and"
+                             f" nothing ran: {exc}")
+    else:
+        try:
+            runtime = runtime_named(runtime_name)
+        except KeyError as exc:
+            raise click.UsageError(str(exc.args[0]))
+
     stt = tts = None
     if voice:
         HttpSTT, Pyttsx3TTS, adapter, contract = _load_vox(engine, "instructions act --voice")

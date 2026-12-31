@@ -23,11 +23,13 @@ from typing import Any
 # Module level, not inside `register`: the routes' annotations are strings
 # under `from __future__ import annotations`, and FastAPI resolves them here.
 from fastapi import HTTPException, Query, Request
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
+from qmcp.agentframework.models.entities.topologies import Topology
 from qmcp.db.models import Instruction, InstructionSource, InstructionStatus
 from qmcp.instructions import resolve, roster_names
 from qmcp.integrations.agents import runtime_names
+from qmcp.integrations.agents.topologies import CROSSCHECK
 from qmcp.integrations.voice.service import VoiceRuns
 
 Sessions = Callable[[], Any]
@@ -66,10 +68,16 @@ class InstructionCreate(BaseModel):
 
 class ActRequest(BaseModel):
     """What a caller sends to act on an instruction. Nothing here has a default
-    that runs anything: the runtime is required and the budget is zero."""
+    that runs anything: a runtime or a topology is required, one and not both,
+    and the budget is zero."""
 
-    runtime: str = Field(..., min_length=1,
-                         description="The agent runtime, by the name its adapter declares")
+    runtime: str | None = Field(
+        default=None, min_length=1,
+        description="The agent runtime, by the name its adapter declares")
+    topology: str | None = Field(
+        default=None, min_length=1,
+        description=f"In place of a runtime, several agents: {CROSSCHECK}, or the name of"
+                    " a design saved for the instruction's project")
     budget: int = Field(default=0, ge=0,
                         description="Runs the command may make; 0 declares and stops")
     cwd: str | None = Field(default=None,
@@ -80,11 +88,11 @@ class ActRequest(BaseModel):
 
     @field_validator("runtime")
     @classmethod
-    def _a_runtime_that_exists(cls, runtime: str) -> str:
+    def _a_runtime_that_exists(cls, runtime: str | None) -> str | None:
         # Checked here, before the command is started: the command refuses a
         # name the registry lacks, but by then this route has answered 202
         # and a page reads that as an act under way.
-        if runtime not in runtime_names():
+        if runtime is not None and runtime not in runtime_names():
             raise ValueError(f"{runtime!r} is not a runtime. The names are:"
                              f" {', '.join(runtime_names())}.")
         return runtime
@@ -95,6 +103,12 @@ class ActRequest(BaseModel):
         # A page that sends an empty field means no clone was given, and a
         # directory of spaces is not one the act could run in.
         return cwd.strip() or None if cwd is not None else None
+
+    @model_validator(mode="after")
+    def _one_way_to_run(self) -> ActRequest:
+        if (self.runtime is None) == (self.topology is None):
+            raise ValueError("name a runtime or a topology, one and not both")
+        return self
 
 
 def register(app: Any, runs: VoiceRuns, engine: str = "joe",
@@ -116,6 +130,27 @@ def register(app: Any, runs: VoiceRuns, engine: str = "joe",
         # Looked up on each call rather than bound as a default, so the roster
         # a route reads is the module's at that moment.
         return names() if names is not None else roster_names()
+
+    async def _held(topology: str, project: str | None) -> None:
+        """Refuse a topology that is neither built in nor saved for the project,
+        before a 202 a page would read as an act under way."""
+        if topology == CROSSCHECK:
+            return
+        if not project:
+            raise HTTPException(
+                status_code=422,
+                detail="A saved topology belongs to a project, and this instruction's"
+                       " project is unresolved.")
+        async with sessions() as session:
+            saved = (await session.execute(
+                select(Topology.id).where(Topology.name == topology.lower(),
+                                          Topology.project == project.lower())
+            )).scalar_one_or_none()
+        if saved is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No topology {topology!r} is saved for {project}. {CROSSCHECK} is"
+                       " built in; `GET /v1/topologies?project=` lists the saved ones.")
 
     # Registered before `/v1/instructions/{instruction_id}`: a path is matched
     # in registration order, and `voice` would otherwise be read as an id.
@@ -210,10 +245,10 @@ def register(app: Any, runs: VoiceRuns, engine: str = "joe",
 
         202 once the command has started; `GET /v1/instructions/voice` says
         how it ends, as it does for a conversation. 404 for no such
-        instruction, 409 while a conversation or another act runs, 422 for a
-        runtime the registry does not name. The command asks consent on the
-        human queue and runs nothing until it is approved; the row's status
-        says where it got to.
+        instruction or no such saved design, 409 while a conversation or
+        another act runs, 422 for a runtime the registry does not name. The
+        command asks consent on the human queue and runs nothing until it is
+        approved; the row's status says where it got to.
         """
         async with sessions() as session:
             row = (await session.execute(
@@ -223,9 +258,13 @@ def register(app: Any, runs: VoiceRuns, engine: str = "joe",
             raise HTTPException(status_code=404,
                                 detail=f"Instruction '{instruction_id}' not found")
 
+        if body.topology is not None:
+            await _held(body.topology, row.project)
+        carrier = (["--topology", body.topology] if body.topology is not None
+                   else ["--runtime", body.runtime])
         host, port = request.scope.get("server") or ("127.0.0.1", 3141)
         argv = [sys.executable, "-m", "qmcp", "instructions", "act", instruction_id,
-                "--runtime", body.runtime, "--budget", str(body.budget),
+                *carrier, "--budget", str(body.budget),
                 "--base-url", f"http://{host}:{port}"]
         if body.cwd:
             argv += ["--cwd", body.cwd]
