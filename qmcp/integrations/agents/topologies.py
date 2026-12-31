@@ -41,7 +41,9 @@ class _OnTheChosenModel:
         return chosen
 
     def ready(self) -> str | None:
-        return self.runtime_factory().ready()
+        """What the agents' runtime is missing. One that cannot say has nothing to report."""
+        ready = getattr(self.runtime_factory(), "ready", None)
+        return ready() if ready else None
 
 
 class CrossCheck(_OnTheChosenModel, CrossCheckRuntime):
