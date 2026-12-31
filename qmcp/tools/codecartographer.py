@@ -46,7 +46,8 @@ def _project(row: dict[str, Any]) -> dict[str, Any]:
     description=(
         "List the public projects on the map: each one's name, what it is, the families it is in, "
         "its phase, and whether it is governed. `family` keeps one family's, and `search` the "
-        "ones whose name or description carries any of its words."
+        "ones whose name or description carries any of its words. For a project you can name, use "
+        "codecartographer_project."
     ),
     input_schema={"type": "object", "properties": {
         "family": {"type": "string",
@@ -74,7 +75,8 @@ def codecartographer_projects(params: dict[str, Any]) -> dict[str, Any]:
     name="codecartographer_project",
     reads_only=True,
     description=(
-        "One project on the map, by name: what it is, its families, its phase, whether it is "
+        "One project on the map, by name. Use it for any question about a project you can name: "
+        "what it is, which families it is in, what phase or version it is at, whether it is "
         "governed, and the capabilities declared for it, each with how far it has got and what it "
         "cannot do."
     ),
@@ -95,8 +97,11 @@ def codecartographer_project(params: dict[str, Any]) -> dict[str, Any]:
 @tool_registry.register(
     name="codecartographer_families",
     reads_only=True,
-    description="List the families projects belong to: each one's name, what it is for, and how "
-                "many projects are in it.",
+    description=(
+        "List the families there are: each one's name, what it is for, and how many projects are "
+        "in it, but not which. For the families one project is in, use codecartographer_project; "
+        "for the projects in one family, use codecartographer_projects with `family`."
+    ),
     input_schema={"type": "object", "properties": {}},
 )
 def codecartographer_families(params: dict[str, Any]) -> list[dict[str, Any]]:
