@@ -357,7 +357,8 @@ other ([voice.md](integrations/voice.md), *The local runtime*).
 
 ## Adding Custom Tools
 
-See [contributing.md](contributing.md) for how to add new tools.
+[changing-tools.md](changing-tools.md) is the protocol for adding, changing or
+removing one, and [contributing.md](contributing.md) sets up the clone.
 
 ```python
 from qmcp.tools import tool_registry

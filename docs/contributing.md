@@ -83,6 +83,9 @@ holds `Scripts/qmcp.exe`, so stop it before a sync that reinstalls qmcp.
 
 ## Adding a tool
 
+[`changing-tools.md`](changing-tools.md) is the protocol for adding, changing or
+removing a tool or a route, and what prevents each common wrong call.
+
 1. Add it to `qmcp/tools/builtin.py`, or a module of its own imported where
    the server imports its tools.
 2. Register it with `@tool_registry.register()`.
