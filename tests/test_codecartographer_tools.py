@@ -80,7 +80,13 @@ def test_a_full_name_is_not_confused_with_a_longer_one(app):
 
 def test_the_families_say_what_they_are_for(app):
     [infra] = [f for f in cc.codecartographer_families({}) if f["name"] == "infra"]
-    assert infra["projects"] == 5 and infra["drives"].startswith("where a thing runs")
+    assert infra["count"] == 5 and infra["drives"].startswith("where a thing runs")
+
+
+def test_a_family_names_the_public_projects_that_state_it(app):
+    held = {f["name"]: f["projects"] for f in cc.codecartographer_families({})}
+    assert held["infra"] == ["moat", "ztgui"] and held["irl"] == ["apothecary"]
+    assert held["performing"] == []
 
 
 def test_the_constructs_are_searched_by_meaning(app):

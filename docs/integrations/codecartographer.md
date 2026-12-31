@@ -26,7 +26,7 @@ as current as that pin. A private project is counted and never named.
 |---|---|---|
 | `codecartographer_projects` | `family` and `search`, both optional | `projects`: each one's `name`, `description`, `families`, `phase` and `governed`. `count`, `private_and_not_named`, and `names_there_are` when a search finds none |
 | `codecartographer_project` | `name` | The project's row, and `capabilities`: each one declared for it, with how far it has `reached`, `what` it is and what it `cannot_see` |
-| `codecartographer_families` | none | Each family's `name`, what it `drives`, its number of `projects`, and the family it is `within` |
+| `codecartographer_families` | none | Each family's `name`, what it `drives`, the family it is `within`, a `count` of its projects with those of the families within it, and `projects`, the names of the public ones that state it |
 | `codecartographer_constructs` | `search`, optional | `constructs`: each one's `name`, `gloss` and `languages` |
 | `codecartographer_construct` | `name` | `languages`: for each, the keywords it is `written` with, and a `note` |
 | `codecartographer_sources` | none | Each source codecartographer draws from, whether it is `there`, and the `problem` and `remedy` when it is not |

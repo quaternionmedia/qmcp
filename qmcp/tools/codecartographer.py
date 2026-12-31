@@ -98,15 +98,18 @@ def codecartographer_project(params: dict[str, Any]) -> dict[str, Any]:
     name="codecartographer_families",
     reads_only=True,
     description=(
-        "List the families there are: each one's name, what it is for, and how many projects are "
-        "in it, but not which. For the families one project is in, use codecartographer_project; "
-        "for the projects in one family, use codecartographer_projects with `family`."
+        "List the families there are: each one's name, what it is for, how many projects are in "
+        "it, and the names of the public ones. For more on a project, use "
+        "codecartographer_project."
     ),
     input_schema={"type": "object", "properties": {}},
 )
 def codecartographer_families(params: dict[str, Any]) -> list[dict[str, Any]]:
-    return [{"name": f.get("name"), "drives": f.get("drives"), "projects": f.get("all_members"),
-             "within": f.get("within")} for f in _results("/show/subjects").get("families") or []]
+    held = _results("/show/subjects")
+    return [{"name": f.get("name"), "drives": f.get("drives"), "count": f.get("all_members"),
+             "projects": [p.get("name") for p in held.get("projects") or []
+                          if f.get("name") in (p.get("families") or [])],
+             "within": f.get("within")} for f in held.get("families") or []]
 
 
 @tool_registry.register(
