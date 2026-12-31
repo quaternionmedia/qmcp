@@ -183,6 +183,8 @@ def consent_prompt(row: Instruction, clone: Clone, runtime: str, budget: Budget,
         asked = row.text.strip()
         asked += "" if asked.endswith((".", "?", "!")) else "."
         command_note = f" The command is {command}." if command else ""
+        if model and chosen_for not in (None, row.project):
+            command_note += f" It is {model}, chosen for {chosen_for} and standing in."
         return (f"Run in {row.project or 'no project'}: {asked} "
                 f"{how}, {counted(budget.authorised, 'run')}{remembers}."
                 f"{command_note}")
@@ -322,7 +324,8 @@ def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: A
     elif hasattr(runtime, "with_model") and hasattr(runtime, "ready"):
         missing = runtime.ready()
         if missing:
-            for other in standing_in(rows):
+            # An answer already given named no stand-in, so it consents to none.
+            for other in standing_in(rows) if given is None else ():
                 candidate = runtime.with_model(other.model, other.digest)
                 if candidate.ready() is None:
                     runtime, choice = candidate, other
@@ -359,7 +362,9 @@ def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: A
                          "cwd": str(clone.cwd), "runtime": runtime_name,
                          "carried": list(carried), "spend": declared,
                          "spoken": consent_prompt(row, clone, runtime_name, budget,
-                                                  carried=told, spoken=True, command=command)})
+                                                  carried=told, spoken=True, command=command,
+                                                  model=choice.model if choice else None,
+                                                  chosen_for=choice.project if choice else None)})
             break
         except HumanRequestConflictError:
             # Acted on before: the earlier consent stands as its own record,
@@ -368,7 +373,11 @@ def act(instruction_id: str, runtime: AgentRuntime, budget: Budget, *, client: A
             request_id = f"instruction-{instruction_id}-{attempt}"
     _update(rows, instruction_id, status=InstructionStatus.ASKING,
             consent_request_id=request_id, runtime=runtime_name, cwd=str(clone.cwd),
-            declared=declared, detail={"clone": clone.detail(), "continuity": list(carried)})
+            declared=declared, detail={
+                "clone": clone.detail(), "continuity": list(carried),
+                # What a page shows beside the question, as the prompt says it.
+                "model": ({"name": choice.model, "chosen_for": choice.project}
+                          if choice is not None else None)})
     if on_event:
         on_event("asking", request_id)
 

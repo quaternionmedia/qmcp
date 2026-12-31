@@ -220,8 +220,12 @@ def test_a_model_chosen_for_another_app_stands_in_where_the_pinned_one_is_not_he
     queue, done = _act(rows, tmp_path, client)
 
     assert done.status == "done" and {r["model"] for r in asked} == {"small:4b"}
-    prompt = queue.requests["instruction-row-1"]["prompt"]
-    assert "small:4b, chosen for rad and standing in" in prompt
+    asked_for = queue.requests["instruction-row-1"]
+    assert "small:4b, chosen for rad and standing in" in asked_for["prompt"]
+    assert "small:4b, chosen for rad and standing in" in asked_for["context"]["spoken"]
+    with rows() as session:
+        assert session.get(Instruction, "row-1").detail["model"] == {
+            "name": "small:4b", "chosen_for": "rad"}
 
 
 def test_nothing_is_asked_where_no_model_is_ready(tmp_path):
@@ -239,7 +243,8 @@ def test_the_model_most_apps_have_stands_in_first_and_a_withdrawn_one_never(tmp_
         for project, model, digest, gone in (("a", "one:1b", A, False), ("b", "one:1b", A, False),
                                              ("c", "two:1b", B, False), ("d", "three:1b", B, True)):
             session.add(ModelChoice(project=project, family=model, model=model, digest=digest,
-                                    spdx="MIT", license_page="https://x", reason="r", withdrawn=gone))
+                                    spdx="MIT", license_page="https://x", reason="r",
+                                    withdrawn=gone))
         session.commit()
     assert [c.model for c in standing_in(rows)] == ["one:1b", "two:1b"]
 

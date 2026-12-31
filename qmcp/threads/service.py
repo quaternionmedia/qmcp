@@ -22,6 +22,9 @@ an empty budget.
 from __future__ import annotations
 
 import json
+import os
+import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -117,10 +120,14 @@ def index_at(root: Path) -> dict[str, Any] | None:
     path = root / index_module.INDEX_NAME
     if not path.is_file():
         return None
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return None
+    for _ in range(20):
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except PermissionError:                 # Windows, while a rebuild replaces it
+            time.sleep(0.05)
+        except (OSError, json.JSONDecodeError):
+            return None
+    return None
 
 
 def summarise(document: dict[str, Any]) -> dict[str, Any]:
@@ -233,6 +240,10 @@ def deltas_of(root: Path, source: str, identifier: str,
     return None
 
 
+# One rebuild at a time: each reads what the last one knew and writes over it.
+_REBUILDING = threading.Lock()
+
+
 def _reindex(root: Path, sessions: Path | None) -> dict[str, Any]:
     """Rebuild the index over every source, keeping what earlier ones knew.
 
@@ -240,6 +251,11 @@ def _reindex(root: Path, sessions: Path | None) -> dict[str, Any]:
     source that would need a paid call refuses rather than billing whoever
     asked for an import.
     """
+    with _REBUILDING:
+        return _rebuilt(root, sessions)
+
+
+def _rebuilt(root: Path, sessions: Path | None) -> dict[str, Any]:
     document = index_at(root) or {}
     previous = {
         f"{row['source']}/{row['id']}": index_module.Entry.from_dict(row)
@@ -248,8 +264,18 @@ def _reindex(root: Path, sessions: Path | None) -> dict[str, Any]:
     entries = index_module.build(sources_for(root, sessions).values())
     merged, changed = index_module.merge(previous, entries)
     written = index_module.document(merged)
-    (root / index_module.INDEX_NAME).write_text(
-        json.dumps(written, indent=2) + "\n", encoding="utf-8", newline="\n")
+    # Put in place whole, so a reader meanwhile finds the old index or the new.
+    path = root / index_module.INDEX_NAME
+    whole = path.with_suffix(".new")
+    whole.write_text(json.dumps(written, indent=2) + "\n", encoding="utf-8", newline="\n")
+    for again in range(20):
+        try:
+            os.replace(whole, path)
+            break
+        except PermissionError:                 # Windows, while a reader has it open
+            if again == 19:
+                raise
+            time.sleep(0.05)
     return {
         "threads": written["totals"]["threads"],
         "diverged": written["totals"]["diverged"],

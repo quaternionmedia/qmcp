@@ -13,6 +13,8 @@ consent before it acts and which a turn over the Agent Host Protocol starts too.
 a human request.
 """
 
+import asyncio
+import contextlib
 import sys
 import time
 from contextlib import asynccontextmanager
@@ -251,6 +253,8 @@ def create_app() -> FastAPI:
         return ToolListResponse(tools=tool_registry.list_definitions())
 
     # MCP Tool Invocation
+    acts_alone = asyncio.Lock()
+
     @app.post("/v1/tools/{tool_name}", response_model=ToolInvokeResponse)
     async def invoke_tool(
         tool_name: str,
@@ -296,8 +300,11 @@ def create_app() -> FastAPI:
         try:
             with acting(request.act):
                 # Off the event loop: a tool may read a slow file, or another
-                # application that asks this server something in turn.
-                result = await run_in_threadpool(tool.invoke, request.input)
+                # application that asks this server something in turn. One that
+                # may act still runs alone, since it can check a consent and
+                # then spend it.
+                async with contextlib.nullcontext() if tool.reads_only else acts_alone:
+                    result = await run_in_threadpool(tool.invoke, request.input)
             elapsed_ms = int((time.perf_counter() - start_time) * 1000)
 
             # Update invocation record

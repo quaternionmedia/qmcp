@@ -390,6 +390,7 @@ def test_no_route_that_reads_the_archive_runs_on_the_event_loop(tmp_path):
     app = FastAPI()
     ts.register_readings(app, tmp_path, tmp_path / "sessions")
     service.register(app, tmp_path, tmp_path / "sessions")
-    reading = [r for r in app.routes if r.path.startswith(("/v1/threads", "/v1/topology/relations"))]
+    archive = ("/v1/threads", "/v1/topology/relations")
+    reading = [r for r in app.routes if r.path.startswith(archive)]
     assert len(reading) > 5
     assert not [r.path for r in reading if iscoroutinefunction(r.endpoint)]
