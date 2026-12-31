@@ -163,7 +163,7 @@ def register_readings(app: Any, root: Path,
     from fastapi import HTTPException, Query
 
     @app.get("/v1/topology/relations/{subject}")
-    async def relations_for_subject(
+    def relations_for_subject(
         subject: str,
         min_share: float | None = Query(None, ge=0.0, le=1.0),
     ) -> dict[str, Any]:
@@ -173,6 +173,9 @@ def register_readings(app: Any, root: Path,
         the basis it was read from. A relation nobody measured has a null
         weight, and a window keeps it null: an unmeasured edge is not a
         negligible one.
+
+        A plain function, so FastAPI runs it off the event loop: reading every
+        conversation takes seconds, and nothing else would be answered.
         """
         if not subject or len(subject) > MAX_SUBJECT:
             raise HTTPException(status_code=400,

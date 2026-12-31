@@ -20,6 +20,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query, Request, status
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import select
 
 from qmcp import __version__, instance
@@ -294,7 +295,9 @@ def create_app() -> FastAPI:
         start_time = time.perf_counter()
         try:
             with acting(request.act):
-                result = tool.invoke(request.input)
+                # Off the event loop: a tool may read a slow file, or another
+                # application that asks this server something in turn.
+                result = await run_in_threadpool(tool.invoke, request.input)
             elapsed_ms = int((time.perf_counter() - start_time) * 1000)
 
             # Update invocation record

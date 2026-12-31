@@ -173,6 +173,26 @@ def chosen_for(rows: Any, project: str | None) -> ModelChoice | None:
     return standing(found).get(project)
 
 
+def standing_in(rows: Any) -> list[ModelChoice]:
+    """The models chosen for other apps, one row for each model and digest, the
+    one most apps have first and then the newest. What a project with no choice
+    of its own may run on where qmcp's own model is not installed: a person has
+    admitted each of them, its licence and its digest, on this machine."""
+    from sqlalchemy import inspect
+    from sqlmodel import select
+
+    with rows() as session:
+        if not inspect(session.connection()).has_table(ModelChoice.__tablename__):
+            return []
+        made = session.exec(select(ModelChoice)).all()
+        session.expunge_all()
+    held: dict[tuple[str, str], list[ModelChoice]] = {}
+    for row in standing(made).values():
+        held.setdefault((row.model, row.digest), []).append(row)
+    return [max(group, key=lambda r: r.id or 0) for group in
+            sorted(held.values(), key=lambda g: (-len(g), -max(r.id or 0 for r in g)))]
+
+
 def register(app: Any, names: Any = None, sessions: Any = None) -> None:
     """The board over HTTP, read-only: `GET /v1/model-choices`, and one app's
     with every row at `GET /v1/model-choices/{project}`. No route writes a

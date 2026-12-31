@@ -264,10 +264,12 @@ def register(app: Any, root: Path, sessions: Path | None = None) -> None:
     Takes the app rather than creating one, so the archive is served by the
     process that serves tools and the human queue, on one loopback port.
     """
+    # Plain functions, so FastAPI runs each off the event loop: reading an
+    # archive takes seconds, and nothing else would be answered.
     from fastapi import HTTPException
 
     @app.get("/v1/threads")
-    async def list_threads() -> dict[str, Any]:
+    def list_threads() -> dict[str, Any]:
         document = index_at(root)
         if document is None:
             raise HTTPException(
@@ -279,7 +281,7 @@ def register(app: Any, root: Path, sessions: Path | None = None) -> None:
         return summarise(document)
 
     @app.get("/v1/threads/diverged")
-    async def list_diverged() -> dict[str, Any]:
+    def list_diverged() -> dict[str, Any]:
         document = index_at(root)
         if document is None:
             raise HTTPException(status_code=404, detail="no index")
@@ -294,7 +296,7 @@ def register(app: Any, root: Path, sessions: Path | None = None) -> None:
         }
 
     @app.post("/v1/threads/reindex")
-    async def reindex_only(body: dict[str, Any] | None = None) -> dict[str, Any]:
+    def reindex_only(body: dict[str, Any] | None = None) -> dict[str, Any]:
         """Rebuild the index from what is already in the store. Imports nothing.
 
         A refresh that needs no export file. Spends nothing: `index.build`
@@ -310,7 +312,7 @@ def register(app: Any, root: Path, sessions: Path | None = None) -> None:
         }
 
     @app.post("/v1/threads/import")
-    async def import_export(body: dict[str, Any]) -> dict[str, Any]:
+    def import_export(body: dict[str, Any]) -> dict[str, Any]:
         """Unpack an export the operator points at, then re-index.
 
         The harness writes the archive; the caller names a file. The person's
@@ -362,7 +364,7 @@ def register(app: Any, root: Path, sessions: Path | None = None) -> None:
         }
 
     @app.get("/v1/threads/{source}/{identifier}")
-    async def get_thread(source: str, identifier: str) -> dict[str, Any]:
+    def get_thread(source: str, identifier: str) -> dict[str, Any]:
         found = one(root, source, identifier, sessions)
         if found is None:
             raise HTTPException(status_code=404,
@@ -370,7 +372,7 @@ def register(app: Any, root: Path, sessions: Path | None = None) -> None:
         return found
 
     @app.get("/v1/threads/{source}/{identifier}/deltas")
-    async def get_deltas(source: str, identifier: str) -> dict[str, Any]:
+    def get_deltas(source: str, identifier: str) -> dict[str, Any]:
         found = deltas_of(root, source, identifier, sessions)
         if found is None:
             raise HTTPException(status_code=404,

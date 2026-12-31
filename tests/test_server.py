@@ -82,6 +82,28 @@ class TestToolInvocation:
         assert response.status_code == 404
         assert "not found" in response.json()["detail"].lower()
 
+    def test_the_server_answers_while_a_tool_works(self, client, monkeypatch):
+        """Mutation: call the tool on the event loop, and nothing else is
+        answered until it returns."""
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+
+        from qmcp.tools import tool_registry
+
+        began, asked = threading.Event(), threading.Event()
+
+        def slow(_input):
+            began.set()
+            return "answered meanwhile" if asked.wait(5) else "blocked"
+
+        monkeypatch.setattr(tool_registry.get("echo"), "handler", slow)
+        with ThreadPoolExecutor(1) as pool:
+            running = pool.submit(client.post, "/v1/tools/echo", json={"input": {"message": "x"}})
+            assert began.wait(5)
+            assert client.get("/health").status_code == 200
+            asked.set()
+            assert running.result().json()["result"] == "answered meanwhile"
+
     def test_invoke_executor_dry_run(self, client):
         """Test executor tool in dry run mode."""
         plan = {

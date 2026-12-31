@@ -19,7 +19,7 @@ import qmcp.cli as cli
 from qmcp import choices, licences
 from qmcp.agentframework.models import Models
 from qmcp.agentframework.models.enums import ModelProvider
-from qmcp.choices import NotChosen, board, chosen_for, prepare, standing, withdrawal
+from qmcp.choices import NotChosen, board, chosen_for, prepare, standing, standing_in, withdrawal
 from qmcp.db.models import Instruction, InstructionSource, InstructionStatus, ModelChoice
 from qmcp.instructions import act as act_module
 from qmcp.instructions.act import act, rows_at
@@ -209,6 +209,39 @@ def test_an_undecided_app_runs_on_the_pinned_model(tmp_path):
     queue, done = _act(_inbox(tmp_path), tmp_path, client)
     assert done.status == "done" and {r["model"] for r in asked} == {MODEL}
     assert "chosen for" not in queue.requests["instruction-row-1"]["prompt"]
+
+
+def test_a_model_chosen_for_another_app_stands_in_where_the_pinned_one_is_not_here(tmp_path):
+    """Mutation: run on the pinned model all the same, and the run fails after a
+    person has been asked; or leave out whose it is, and the consent misleads."""
+    rows = _inbox(tmp_path, _prepare(project="rad"))
+    client, asked = _service({"small:4b": A})
+
+    queue, done = _act(rows, tmp_path, client)
+
+    assert done.status == "done" and {r["model"] for r in asked} == {"small:4b"}
+    prompt = queue.requests["instruction-row-1"]["prompt"]
+    assert "small:4b, chosen for rad and standing in" in prompt
+
+
+def test_nothing_is_asked_where_no_model_is_ready(tmp_path):
+    """Another app's at another digest does not stand in."""
+    rows = _inbox(tmp_path, _prepare(project="rad"))
+    client, asked = _service({"small:4b": B})
+    queue, done = _act(rows, tmp_path, client)
+    assert queue.requests == {} and asked == []
+    assert done.status == "recorded" and MODEL in done.why
+
+
+def test_the_model_most_apps_have_stands_in_first_and_a_withdrawn_one_never(tmp_path):
+    rows = _inbox(tmp_path)
+    with rows() as session:
+        for project, model, digest, gone in (("a", "one:1b", A, False), ("b", "one:1b", A, False),
+                                             ("c", "two:1b", B, False), ("d", "three:1b", B, True)):
+            session.add(ModelChoice(project=project, family=model, model=model, digest=digest,
+                                    spdx="MIT", license_page="https://x", reason="r", withdrawn=gone))
+        session.commit()
+    assert [c.model for c in standing_in(rows)] == ["one:1b", "two:1b"]
 
 
 @pytest.mark.parametrize("served", [{}, {"small:4b": B}])
