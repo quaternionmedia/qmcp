@@ -15,6 +15,7 @@ that names a path has read the route behind it.
 
 from __future__ import annotations
 
+import re
 import threading
 from typing import Any
 from urllib.parse import quote
@@ -34,6 +35,32 @@ class AppError(RuntimeError):
 def segment(value: Any) -> str:
     """A value as one path segment: `/` and every other reserved character escaped."""
     return quote(str(value), safe="")
+
+
+def telling(text: Any, small: frozenset[str] = frozenset()) -> list[str]:
+    """The words of a name or a search, lowercased, without the `small` ones."""
+    return [word for word in re.findall(r"\w+", str(text or "").lower()) if word not in small]
+
+
+def the_one(rows: list[dict[str, Any]], key: str, asked: Any, *,
+            small: frozenset[str] = frozenset(), shown: int = 50) -> dict[str, Any]:
+    """The one row whose `key` is `asked` in full, or alone holds all its words.
+
+    Anything else raises `AppError` with the names there are, so that a caller
+    asks again and no row is guessed at.
+    """
+    asked = str(asked or "").strip()
+    if not asked:
+        raise ValueError(f"{key} is required")
+    found = [r for r in rows if str(r.get(key)).lower() == asked.lower()]
+    if not found and (words := telling(asked, small)):
+        found = [r for r in rows if set(words) <= set(telling(r.get(key)))]
+    if len(found) == 1:
+        return found[0]
+    listed = "; ".join(f"{r['id']}: {r.get(key)}" if "id" in r else str(r.get(key))
+                       for r in (found or rows)[:shown])
+    matched = f"{len(found)} match the {key}" if found else f"no {key} matches"
+    raise AppError(f"{matched} {asked!r}; there are {listed or 'none'}")
 
 
 class AppReader:

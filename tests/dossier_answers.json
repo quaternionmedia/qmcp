@@ -1,0 +1,192 @@
+{
+ "_source": "dossier's own answers, read from one serving the invented projects of its ci/assistant-projects.json",
+ "/projects": [
+  {
+   "name": "acme/kite",
+   "full_name": "acme/kite",
+   "repository_url": null,
+   "github_owner": "acme",
+   "github_stars": null,
+   "github_language": "Python",
+   "is_archived": false,
+   "last_synced_at": "2026-03-02T09:00:00",
+   "updated_at": "2026-12-30T16:36:07.828249",
+   "id": 1,
+   "description": "Plans a kite's flight from the wind forecast",
+   "documentation_path": null,
+   "github_repo": "kite",
+   "is_fork": false,
+   "is_private": false,
+   "created_at": "2026-12-30T16:36:07.828237"
+  },
+  {
+   "name": "acme/lantern",
+   "full_name": "acme/lantern",
+   "repository_url": null,
+   "github_owner": "acme",
+   "github_stars": null,
+   "github_language": "Rust",
+   "is_archived": false,
+   "last_synced_at": "2026-03-02T09:00:00",
+   "updated_at": "2026-12-30T16:36:07.848237",
+   "id": 2,
+   "description": "Controls the workshop's lamps",
+   "documentation_path": null,
+   "github_repo": "lantern",
+   "is_fork": false,
+   "is_private": false,
+   "created_at": "2026-12-30T16:36:07.848220"
+  },
+  {
+   "name": "acme/old-press",
+   "full_name": "acme/old-press",
+   "repository_url": null,
+   "github_owner": "acme",
+   "github_stars": null,
+   "github_language": "C",
+   "is_archived": true,
+   "last_synced_at": "2026-03-02T09:00:00",
+   "updated_at": "2026-12-30T16:36:07.854861",
+   "id": 3,
+   "description": "Drove the letterpress",
+   "documentation_path": null,
+   "github_repo": "old-press",
+   "is_fork": false,
+   "is_private": false,
+   "created_at": "2026-12-30T16:36:07.854852"
+  }
+ ],
+ "/dossier/acme/kite": {
+  "dossier": {
+   "version": "1.0",
+   "generated_at": "2026-12-30T16:36:50.972261+00:00"
+  },
+  "project": {
+   "name": "acme/kite",
+   "description": "Plans a kite's flight from the wind forecast",
+   "repository": null,
+   "language": "Python",
+   "stars": null,
+   "synced_at": "2026-03-02T09:00:00",
+   "version": "1.4.0"
+  },
+  "overview": {
+   "summary": "Plans a kite's flight from the wind forecast",
+   "readme_title": null,
+   "doc_sections": 2
+  },
+  "tech_stack": [
+   {
+    "name": "Python",
+    "percentage": 88.0,
+    "bytes": 0
+   },
+   {
+    "name": "Shell",
+    "percentage": 12.0,
+    "bytes": 0
+   }
+  ],
+  "dependencies": {
+   "dev": [
+    {
+     "name": "pytest",
+     "version": ">=8",
+     "source": "unknown"
+    }
+   ],
+   "runtime": [
+    {
+     "name": "httpx",
+     "version": ">=0.28",
+     "source": "unknown"
+    },
+    {
+     "name": "numpy",
+     "version": ">=2.0",
+     "source": "unknown"
+    }
+   ]
+  },
+  "activity": {
+   "last_release": null,
+   "release_date": null,
+   "open_issues": 3,
+   "open_prs": 1,
+   "contributors": 2,
+   "branches": 2,
+   "default_branch": "main"
+  },
+  "links": {
+   "repository": null,
+   "issues": "https://github.com/acme/kite/issues",
+   "pull_requests": "https://github.com/acme/kite/pulls",
+   "releases": "https://github.com/acme/kite/releases"
+  }
+ },
+ "/docs/acme/kite": {
+  "project_name": "acme/kite",
+  "level": "technical",
+  "sections": [
+   {
+    "title": "Install",
+    "content": "Run `uv sync`, then `uv run kite plan`. Python 3.13 is needed.",
+    "section_type": "general",
+    "level": "detailed"
+   },
+   {
+    "title": "Wind",
+    "content": "The forecast is read every fifteen minutes. A gust over 40 km/h grounds the flight.",
+    "section_type": "general",
+    "level": "detailed"
+   }
+  ],
+  "total_sections": 2,
+  "query_time_ms": 1.44
+ },
+ "/docs/acme/kite?gust": {
+  "project_name": "acme/kite",
+  "level": "technical",
+  "sections": [
+   {
+    "title": "Wind",
+    "content": "The forecast is read every fifteen minutes. A gust over 40 km/h grounds the flight.",
+    "section_type": "general",
+    "level": "detailed"
+   }
+  ],
+  "total_sections": 1,
+  "query_time_ms": 1.38
+ },
+ "/docs/acme/kite?boat": {
+  "project_name": "acme/kite",
+  "level": "technical",
+  "sections": [],
+  "total_sections": 0,
+  "query_time_ms": 1.75
+ },
+ "/health": {
+  "status": "healthy"
+ },
+ "/docs/acme/kite?gust speed": {
+  "project_name": "acme/kite",
+  "level": "technical",
+  "sections": [],
+  "total_sections": 0,
+  "query_time_ms": 1.38
+ },
+ "/docs/acme/kite?speed": {
+  "project_name": "acme/kite",
+  "level": "technical",
+  "sections": [],
+  "total_sections": 0,
+  "query_time_ms": 1.26
+ },
+ "/docs/acme/kite?is gust": {
+  "project_name": "acme/kite",
+  "level": "technical",
+  "sections": [],
+  "total_sections": 0,
+  "query_time_ms": 1.9
+ }
+}

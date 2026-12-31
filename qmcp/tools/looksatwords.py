@@ -14,10 +14,9 @@ in qmcp's database on this machine.
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
-from qmcp.tools.reader import AppError, AppReader, segment
+from qmcp.tools.reader import AppReader, segment, telling, the_one
 from qmcp.tools.registry import tool_registry
 
 LOOKSATWORDS = AppReader("looksatwords", "http://127.0.0.1:1414")
@@ -28,17 +27,12 @@ TRANSCRIPT_CHARS = 4_000
 
 LIST_ROWS = 50
 
-SMALL_WORDS = {"a", "an", "the", "about", "of", "on", "conversation", "collection"}
+SMALL_WORDS = frozenset(
+    {"a", "an", "the", "about", "of", "on", "conversation", "collection"})
 """Words that tell no title from another."""
 
 SAID_ELSEWHERE = ("This is an analysis, not what was said. A number, a decision or a detail "
                   "somebody gave is in looksatwords_transcript.")
-
-
-def _telling(text: Any) -> list[str]:
-    """The words of a title or a search, lowercased, without the small ones."""
-    words = re.findall(r"\w+", str(text or "").lower())
-    return [word for word in words if word not in SMALL_WORDS]
 
 
 def _which(params: dict[str, Any], path: str, name: str) -> str:
@@ -49,17 +43,11 @@ def _which(params: dict[str, Any], path: str, name: str) -> str:
     """
     if params.get("id") not in (None, ""):
         return f"{path}/{segment(params['id'])}"
-    asked = str(params.get(name) or "").strip()
-    if not asked:
+    if not str(params.get(name) or "").strip():
         raise ValueError(f"id or {name} is required")
-    rows = LOOKSATWORDS.get(path, list)
-    found = [r for r in rows if str(r.get(name)).lower() == asked.lower()]
-    if not found and (words := _telling(asked)):
-        found = [r for r in rows if set(words) <= set(_telling(r.get(name)))]
-    if len(found) == 1:
-        return f"{path}/{segment(found[0]['id'])}"
-    listed = "; ".join(f"{r.get('id')}: {r.get(name)}" for r in (found or rows)[:LIST_ROWS])
-    raise AppError(f"{len(found) or 'no'} {name}s match {asked!r}; there are {listed or 'none'}")
+    row = the_one(LOOKSATWORDS.get(path, list), name, params[name],
+                  small=SMALL_WORDS, shown=LIST_ROWS)
+    return f"{path}/{segment(row['id'])}"
 
 
 def _row(conversation: dict[str, Any]) -> dict[str, Any]:
@@ -108,7 +96,7 @@ def _asks_for(name: str, listed_by: str, **more: Any) -> dict[str, Any]:
 def looksatwords_conversations(params: dict[str, Any]) -> dict[str, Any]:
     rows = [_row(c) for c in LOOKSATWORDS.get("/api/conversations", list)]
     rows.sort(key=lambda row: row["id"] or 0, reverse=True)
-    words = _telling(params.get("search"))
+    words = telling(params.get("search"), SMALL_WORDS)
     found = [r for r in rows if any(w in str(r["title"]).lower() for w in words)] if words else rows
     answer: dict[str, Any] = {"conversations": found[:LIST_ROWS], "count": len(found)}
     if words and not found:

@@ -18,7 +18,7 @@ was bounded by. [`roles.md`](roles.md) says what qmcp is now.
 - ✅ Structured logging with structlog
 - ✅ Request tracing middleware (correlation IDs)
 - ✅ Prometheus-compatible metrics endpoint
-- ✅ The built-in tools, and the `alfred_*` tools that drive alfred's projects, renders and captions, the `apothecary_*` tools that read apothecary's parts, sites and jobs, the `looksatwords_*` tools that read the conversations looksatwords has analysed, and the `family_*` tools that read a family's hub and fire a cue at one on a person's approval; `qmcp tools list` names them
+- ✅ The built-in tools, and the `alfred_*` tools that drive alfred's projects, renders and captions, the `apothecary_*` tools that read apothecary's parts, sites and jobs, the `looksatwords_*` tools that read the conversations looksatwords has analysed, the `dossier_*` tools that read the projects dossier tracks, and the `family_*` tools that read a family's hub and fire a cue at one on a person's approval; `qmcp tools list` names them
 - ✅ The instruction loop: an instruction recorded, consent asked, the act run in the project's clone, by voice or by command
 - ✅ The Agent Host Protocol, as a client and as a host
 - ✅ The local model a person chose for each app, its licence checked and its use counted (`docs/app-models.md`)
