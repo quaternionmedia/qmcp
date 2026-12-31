@@ -303,6 +303,20 @@ No tool writes, syncs, or has dossier ask GitHub.
 
 ---
 
+## codecartographer Tools
+
+`codecartographer_projects`, `codecartographer_project`,
+`codecartographer_families`, `codecartographer_constructs`,
+`codecartographer_construct` and `codecartographer_sources` read
+codecartographer, the projects it can draw and how languages write a
+construct, over its HTTP API;
+[integrations/codecartographer.md](integrations/codecartographer.md) is their
+reference.
+
+No tool has it parse a repository or open a path.
+
+---
+
 ## Family Tools
 
 `family_identity`, `family_deliveries` and `family_member` read a family's
@@ -332,7 +346,8 @@ holds `approve` for it. No call waits for the person.
 
 Each definition carries `reads_only`. It is true when the tool's registration
 says the tool reads from a service qmcp is configured with and changes nothing
-there: the alfred, apothecary, looksatwords, dossier and family tools that list or look something up.
+there: the alfred, apothecary, looksatwords, dossier,
+codecartographer and family tools that list or look something up.
 False says only that nothing declared it, so `echo`, which changes nothing
 either, is published as false. The mark is the registration's word. Nothing
 checks a handler against it, so a tool marked wrongly is published wrongly.

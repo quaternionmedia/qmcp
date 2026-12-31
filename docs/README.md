@@ -45,6 +45,7 @@ one of them.
 - [`integrations/apothecary.md`](integrations/apothecary.md): apothecary's parts, sites and jobs, read
 - [`integrations/looksatwords.md`](integrations/looksatwords.md): the conversations looksatwords has analysed, read
 - [`integrations/dossier.md`](integrations/dossier.md): the projects dossier tracks, read
+- [`integrations/codecartographer.md`](integrations/codecartographer.md): codecartographer's map of projects and its construct vocabulary, read
 - [`integrations/family.md`](integrations/family.md): a family's hub, its members and its deliveries, read
 - [`integrations/agent-host-protocol.md`](integrations/agent-host-protocol.md): the Agent Host Protocol, as a client and as a host
 - [`agentframework/runners.md`](agentframework/runners.md): how a flow's steps are built
