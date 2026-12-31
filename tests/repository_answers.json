@@ -1,0 +1,166 @@
+{
+ "comment": "Invented repositories, written by hand in the shapes `gh repo view --json` and `gh repo list --json` print.",
+ "view": {
+  "acme/kite": {
+   "name": "kite",
+   "description": "A plugin for kites",
+   "isEmpty": true,
+   "isArchived": false,
+   "isFork": false,
+   "isPrivate": false,
+   "parent": null,
+   "createdAt": "2026-01-05T10:00:00Z",
+   "pushedAt": "2026-01-05T10:00:01Z",
+   "defaultBranchRef": {
+    "name": ""
+   },
+   "diskUsage": 0,
+   "url": "https://github.com/acme/kite",
+   "pullRequests": {
+    "totalCount": 0
+   },
+   "issues": {
+    "totalCount": 0
+   }
+  },
+  "acme/kites": {
+   "name": "kites",
+   "description": "Kites, flown",
+   "isEmpty": false,
+   "isArchived": false,
+   "isFork": false,
+   "isPrivate": false,
+   "parent": null,
+   "createdAt": "2026-01-05T10:00:00Z",
+   "pushedAt": "2026-03-02T09:30:00Z",
+   "defaultBranchRef": {
+    "name": "main"
+   },
+   "diskUsage": 412,
+   "url": "https://github.com/acme/kites",
+   "pullRequests": {
+    "totalCount": 0
+   },
+   "issues": {
+    "totalCount": 0
+   }
+  },
+  "acme/lantern": {
+   "name": "lantern",
+   "description": "A lantern",
+   "isEmpty": false,
+   "isArchived": false,
+   "isFork": false,
+   "isPrivate": false,
+   "parent": null,
+   "createdAt": "2026-01-05T10:00:00Z",
+   "pushedAt": "2026-03-02T09:30:00Z",
+   "defaultBranchRef": {
+    "name": "main"
+   },
+   "diskUsage": 412,
+   "url": "https://github.com/acme/lantern",
+   "pullRequests": {
+    "totalCount": 2
+   },
+   "issues": {
+    "totalCount": 1
+   }
+  },
+  "acme/old-press": {
+   "name": "old-press",
+   "description": "A press",
+   "isEmpty": false,
+   "isArchived": true,
+   "isFork": false,
+   "isPrivate": false,
+   "parent": null,
+   "createdAt": "2026-01-05T10:00:00Z",
+   "pushedAt": "2026-03-02T09:30:00Z",
+   "defaultBranchRef": {
+    "name": "main"
+   },
+   "diskUsage": 412,
+   "url": "https://github.com/acme/old-press",
+   "pullRequests": {
+    "totalCount": 0
+   },
+   "issues": {
+    "totalCount": 0
+   }
+  },
+  "acme/textual": {
+   "name": "textual",
+   "description": "",
+   "isEmpty": false,
+   "isArchived": false,
+   "isFork": true,
+   "isPrivate": false,
+   "parent": {
+    "id": "R_1",
+    "name": "textual",
+    "owner": {
+     "id": "O_1",
+     "login": "upstream"
+    }
+   },
+   "createdAt": "2026-01-05T10:00:00Z",
+   "pushedAt": "2026-03-02T09:30:00Z",
+   "defaultBranchRef": {
+    "name": "main"
+   },
+   "diskUsage": 412,
+   "url": "https://github.com/acme/textual",
+   "pullRequests": {
+    "totalCount": 0
+   },
+   "issues": {
+    "totalCount": 0
+   }
+  }
+ },
+ "list": {
+  "acme": [
+   {
+    "name": "kite",
+    "description": "A plugin for kites",
+    "isEmpty": true,
+    "isArchived": false,
+    "pushedAt": "2026-01-05T10:00:01Z",
+    "url": "https://github.com/acme/kite"
+   },
+   {
+    "name": "kites",
+    "description": "Kites, flown",
+    "isEmpty": false,
+    "isArchived": false,
+    "pushedAt": "2026-03-02T09:30:00Z",
+    "url": "https://github.com/acme/kites"
+   },
+   {
+    "name": "lantern",
+    "description": "A lantern",
+    "isEmpty": false,
+    "isArchived": false,
+    "pushedAt": "2026-03-02T09:30:00Z",
+    "url": "https://github.com/acme/lantern"
+   },
+   {
+    "name": "old-press",
+    "description": "A press",
+    "isEmpty": false,
+    "isArchived": true,
+    "pushedAt": "2026-03-02T09:30:00Z",
+    "url": "https://github.com/acme/old-press"
+   },
+   {
+    "name": "textual",
+    "description": "",
+    "isEmpty": false,
+    "isArchived": false,
+    "pushedAt": "2026-03-02T09:30:00Z",
+    "url": "https://github.com/acme/textual"
+   }
+  ]
+ }
+}

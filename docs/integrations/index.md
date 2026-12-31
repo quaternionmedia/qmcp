@@ -119,6 +119,15 @@ says. Configured by `QMCP_DOSSIER_URL`. Every tool reads.
 
 **Status**: Tested against a stand-in holding dossier's own answers.
 
+### [Repository triage](repository.md)
+
+Answers what a person asks before archiving a repository: whether it is
+empty, which like-named repository holds work, what a clone still names it
+in, and the exact act. The host is asked through `gh`. No tool changes
+anything, and no model is asked.
+
+**Status**: Tested against a stand-in for `gh` that answers in its shapes.
+
 ### [codecartographer](codecartographer.md)
 
 Reads codecartographer over its HTTP API: the projects on its map, their
