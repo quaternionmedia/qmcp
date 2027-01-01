@@ -405,6 +405,22 @@ carried the long pause and the confirmation did not, and that each row says how
 its project was settled. `tests/test_cookbook_instruct.py` runs it and makes
 sure it can fail.
 
+### Notes
+
+A note is an instruction nobody acts on, kept for what it says: a decision, or
+what a meeting settled. Its text opens with `A note on `, and it is recorded
+through `POST /v1/instructions` against a project like any other. A note is
+settled by recording a second instruction, `Settled: the note <id>.`, and no
+row is edited, so each keeps the time it was recorded.
+
+| Route | What it does |
+|---|---|
+| `GET /v1/notes?project=&limit=` | the notes, newest first, as `{notes, count, more, projects}`. Each note is `{id, project, text, kept_at, settled_at}`, and `settled_at` is null until its settling is recorded. `project` keeps one project's; `projects` names every project that holds a note whatever was asked for. `limit` is from 1 to 500 and `more` says whether it left older notes out |
+
+The route reads and nothing else. It cannot tell a note from another
+instruction that opens with the same words, and a settling is not undone.
+`qmcp.instructions.notes` holds both openings.
+
 ## Acting on an instruction
 
 ```bash

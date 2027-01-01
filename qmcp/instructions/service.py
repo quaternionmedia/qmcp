@@ -7,6 +7,7 @@
     GET  /v1/instructions/voice        whether that is running, and how the last ended
     GET  /v1/voice/vocabulary          what can be said to the spoken loop, by group
     POST /v1/instructions/{id}/act     act on one, behind consent; 202, 404, 409 or 422
+    GET  /v1/notes?project=            the notes kept among them, and which are settled
 
 The routes exist only on a loopback bind. The spoken and act routes run their
 commands in processes of their own through the voice routes' tracker, so one
@@ -27,7 +28,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from qmcp.agentframework.models.entities.topologies import Topology
 from qmcp.db.models import Instruction, InstructionSource, InstructionStatus
-from qmcp.instructions import resolve, roster_names
+from qmcp.instructions import notes, resolve, roster_names
 from qmcp.integrations.agents import runtime_names
 from qmcp.integrations.agents.topologies import CROSSCHECK
 from qmcp.integrations.voice.service import VoiceRuns
@@ -120,7 +121,7 @@ def register(app: Any, runs: VoiceRuns, engine: str = "joe",
     recorded; `sessions` defaults to the configured database. A walkthrough
     or a test hands in its own, because the configured one is somebody's queue.
     """
-    from sqlmodel import select
+    from sqlmodel import col, select
 
     if sessions is None:
         from qmcp.db import get_session
@@ -225,6 +226,22 @@ def register(app: Any, runs: VoiceRuns, engine: str = "joe",
                 query = query.where(Instruction.status == status_filter)
             rows = (await session.execute(query.limit(limit))).scalars().all()
         return {"instructions": list(rows), "count": len(rows)}
+
+    @app.get("/v1/notes")
+    async def list_notes(
+        project: str | None = Query(
+            default=None, min_length=1, description="One project's notes; every project's without it"),
+        limit: int = Query(default=100, ge=1, le=500),
+    ) -> notes.Notes:
+        """The notes kept in the inbox, newest first, each with when it was
+        settled. It reads and nothing else. `qmcp.instructions.notes` says
+        what a note is and how one is settled."""
+        async with sessions() as session:
+            rows = (await session.execute(select(Instruction).where(
+                col(Instruction.text).startswith(notes.NOTE, autoescape=True)
+                | col(Instruction.text).startswith(notes.SETTLES, autoescape=True)
+            ))).scalars().all()
+        return notes.read(rows, project, limit)
 
     @app.get("/v1/instructions/{instruction_id}")
     async def get_instruction(instruction_id: str) -> Instruction:
