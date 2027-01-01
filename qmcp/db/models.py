@@ -7,6 +7,7 @@ These models support:
 - The instruction inbox: what a person asked for, recorded and not run
 - The local model a person chose to assist each app
 - What a local model answered about an app, and how a measured answer was judged
+- A question a route took for such a model, and where its answer is
 """
 
 from datetime import UTC, datetime
@@ -259,3 +260,39 @@ class AppAnswer(SQLModel, table=True):
     claimed: bool | None = Field(default=None)
     why: str | None = Field(default=None)
     created_at: datetime = Field(default_factory=utc_now)
+
+
+class AskedQuestion(SQLModel, table=True):
+    """One question a route took for a local model that holds only tools that
+    read (`qmcp.questions_service`), and where its answer is.
+
+    `about` is the name the offered tools begin with. `model` and `digest` are
+    the model that answers, and `chosen_for` is the app it is chosen for: null
+    for qmcp's own, and another name than `about` where it stands in. A row
+    with `answer_id` is answered, by that `AppAnswer`; one with `why` was not,
+    and that is the reason; one with neither is being asked, or its command
+    ended without saying.
+
+    `beyond` is why the question is more than that model could answer from
+    its tools, where it is. `instruction_id` is the instruction it was handed
+    on as, for another agent to act on; `hand_on` asks for that as soon as
+    `beyond` is known, and `project` is the project that instruction is for.
+    """
+
+    __tablename__ = "asked_questions"
+    __table_args__ = {"extend_existing": True}
+
+    id: str = Field(default_factory=generate_uuid, primary_key=True)
+    about: str = Field(index=True)
+    question: str
+    model: str
+    digest: str
+    chosen_for: str | None = Field(default=None)
+    answer_id: int | None = Field(default=None)
+    why: str | None = Field(default=None)
+    beyond: str | None = Field(default=None)
+    hand_on: bool = Field(default=False)
+    project: str | None = Field(default=None)
+    instruction_id: str | None = Field(default=None)
+    created_at: datetime = Field(default_factory=utc_now)
+    finished_at: datetime | None = Field(default=None)

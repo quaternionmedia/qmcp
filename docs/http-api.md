@@ -49,6 +49,9 @@ server asks nobody who they are.
 | `/v1/instructions/voice` | GET | loopback | The spoken instruction's progress |
 | `/v1/model-choices` | GET | loopback | Every app, the local model chosen for it, and what has run ([app-models.md](app-models.md)) |
 | `/v1/model-choices/{project}` | GET | loopback | One app, with every choice made for it |
+| `/v1/questions` | POST | loopback | Put one question to a local model that holds only the reading tools named `<about>_...`. No consent is asked ([app-models.md](app-models.md#asking-over-http)) |
+| `/v1/questions/{id}` | GET | loopback | One question: its state, its answer, the tool calls behind it, and whether it was more than the model could answer |
+| `/v1/questions/{id}/hand-on` | POST | loopback | Record an ended question as an instruction for another agent. Nothing runs |
 | `/v1/voice/vocabulary` | GET | loopback | What can be said, and what each phrase does |
 | `/v1/ahp` | WebSocket | loopback | The Agent Host Protocol's clients: a turn is an instruction acted on ([integrations/agent-host-protocol.md](integrations/agent-host-protocol.md)) |
 
