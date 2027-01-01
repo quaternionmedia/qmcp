@@ -47,6 +47,7 @@ server asks nobody who they are.
 | `/v1/instructions/{id}/act` | POST | loopback | Ask consent, then act, with one runtime or with a topology of several agents ([integrations/voice.md](integrations/voice.md#several-agents-on-one-instruction)) |
 | `/v1/instructions/voice` | POST | loopback | Take an instruction by speech |
 | `/v1/instructions/voice` | GET | loopback | The spoken instruction's progress |
+| `/v1/notes` | GET | loopback | The notes kept in the inbox, for one project or for every one, newest first, each with when it was settled ([integrations/voice.md](integrations/voice.md#notes)) |
 | `/v1/model-choices` | GET | loopback | Every app, the local model chosen for it, and what has run ([app-models.md](app-models.md)) |
 | `/v1/model-choices/{project}` | GET | loopback | One app, with every choice made for it |
 | `/v1/questions` | POST | loopback | Put one question to a local model that holds only the reading tools named `<about>_...`. No consent is asked ([app-models.md](app-models.md#asking-over-http)) |
