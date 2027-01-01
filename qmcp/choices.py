@@ -8,7 +8,8 @@ A choice names one rostered app and one local model, with its digest and its
 licence. Rows are appended and never edited; the newest row for an app is what
 stands, and an app with none, or whose newest is a withdrawal, is `undecided`.
 `qmcp.instructions.act` runs an app's instructions on the model chosen for it,
-where the runtime is one that takes a model.
+where the runtime is one that takes a model. `model_to_ask` names the model a
+question over HTTP is put to (`qmcp.questions_service`).
 
 The decision is `adr/DRAFT-a-person-chooses-the-model-that-assists-each-app.md`
 on the corpus's `project/qmcp` branch.
@@ -186,11 +187,52 @@ def standing_in(rows: Any) -> list[ModelChoice]:
             return []
         made = session.exec(select(ModelChoice)).all()
         session.expunge_all()
+    return stand_ins(made)
+
+
+def stand_ins(made: Iterable[ModelChoice]) -> list[ModelChoice]:
+    """`standing_in`'s order, over rows already read."""
     held: dict[tuple[str, str], list[ModelChoice]] = {}
     for row in standing(made).values():
         held.setdefault((row.model, row.digest), []).append(row)
     return [max(group, key=lambda r: r.id or 0) for group in
             sorted(held.values(), key=lambda g: (-len(g), -max(r.id or 0 for r in g)))]
+
+
+def model_to_ask(about: str, made: Iterable[ModelChoice],
+                 served: Mapping[str, Mapping[str, Any]] | None,
+                 own: tuple[str, str] | None = None) -> tuple[str, str, str | None]:
+    """The model a question about `about` is put to, as `(model, digest,
+    chosen_for)`, or `NotChosen` saying why there is none. The rule an act
+    follows: the model chosen for `about`; where nobody chose one, qmcp's own
+    (`own`, a name and its digest), and `chosen_for` is None; where that is
+    not served, one chosen for another app, in `stand_ins`' order. `served`
+    is what the model service lists, by name, or None where it does not
+    answer. A model is taken only at the digest it was chosen at."""
+    from qmcp.localmodel import MODEL, MODEL_DIGEST
+
+    made = tuple(made)
+    if served is None:
+        raise NotChosen("the local model service does not answer;"
+                        " `uv run qmcp localmodel check` says what is here")
+
+    def held(model: str, digest: str) -> bool:
+        return (served.get(model) or {}).get("digest") == digest
+
+    choice = standing(made).get(about)
+    if choice is not None:
+        if not held(choice.model, choice.digest):
+            raise NotChosen(f"{choice.model} is chosen for {about} and is not served here at"
+                            f" {choice.digest[:12]}")
+        return choice.model, choice.digest, about
+    name, digest = own or (MODEL, MODEL_DIGEST)
+    if held(name, digest):
+        return name, digest, None
+    for other in stand_ins(made):
+        if held(other.model, other.digest):
+            return other.model, other.digest, other.project
+    raise NotChosen(f"nobody has chosen a model for {about}, and the service serves neither"
+                    f" {name} nor a model chosen for another app")
 
 
 def register(app: Any, names: Any = None, sessions: Any = None) -> None:

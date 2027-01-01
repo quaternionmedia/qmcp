@@ -3,13 +3,14 @@
 Routes for tool discovery, invocation and history, the human queue, the
 topology vocabulary and the orchestration plane; on a loopback bind only, also
 saved designs, the thread archive, the voice routes, the instruction inbox,
-the model chosen for each app and
-the Agent Host Protocol's WebSocket. `docs/http-api.md` lists them by role.
+the model chosen for each app, a question
+for a model that only reads, and the Agent Host Protocol's WebSocket. `docs/http-api.md` lists them by role.
 
 It starts processes of its own, only on a loopback bind: the standing
 conversation `serve --converse` asks for, a spoken answer to one human request,
 a spoken instruction, and `qmcp instructions act`, which asks a person's
-consent before it acts and which a turn over the Agent Host Protocol starts too. Tools do not call each other, and nothing here answers
+consent before it acts and which a turn over the Agent Host Protocol starts too,
+and `qmcp localmodel answer`, which asks no consent because it can only read. Tools do not call each other, and nothing here answers
 a human request.
 """
 
@@ -39,6 +40,7 @@ from qmcp.log import configure_logging, get_logger
 from qmcp.metrics import metrics, record_hitl_request, record_tool_invocation
 from qmcp.middleware import RequestTracingMiddleware
 from qmcp.orchestration_service import register as register_orchestration
+from qmcp.questions_service import register as register_questions
 from qmcp.schemas.mcp import (
     HumanRequestCreate,
     HumanRequestListResponse,
@@ -207,6 +209,10 @@ def create_app() -> FastAPI:
         # Which model a person chose for each app, beside the instructions
         # that ran on it, whose counts it reads.
         register_choices(app)
+        # A question for a model that holds only tools that read. It asks no
+        # consent and shares the tracker, so it excludes an act and is
+        # excluded by one.
+        register_questions(app, app.state.voice_runs, tool_registry.list_definitions)
         # The Agent Host Protocol's clients start acts, through the same
         # tracker, so a turn and a conversation exclude each other.
         register_agent_host(app, app.state.voice_runs,

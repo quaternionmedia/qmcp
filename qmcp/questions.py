@@ -9,7 +9,8 @@ over, and judges each answer. Both offer the model the tools a qmcp server
 publishes under the app's name that declare they only read, make each call
 through that server, so it is a recorded invocation, and write a row per
 answer (`AppAnswer`). Nothing here can act, so nothing is asked of the human
-queue; the question is typed by the person who wants it answered.
+queue; the question is typed by the person who wants it answered. `beyond`
+says when a question was more than the model could answer from its tools.
 
 A question set is a JSON file in the app's repository:
 
@@ -94,6 +95,8 @@ class Answered:
     text: str
     called: list[dict[str, Any]] = field(default_factory=list)
     seconds: float = 0.0
+    stopped: bool = False
+    """It was still calling tools when its turns ran out."""
 
 
 class CannotAsk(RuntimeError):
@@ -142,6 +145,23 @@ def judge(question: Question, answered: Answered) -> tuple[bool, bool, str]:
         if not any(_holds(text, spelling) for spelling in group):
             return False, False, f"it does not carry {' or '.join(map(repr, group))}"
     return True, False, ""
+
+
+def beyond(answered: Answered) -> str | None:
+    """Why a question is more than the model could answer from its tools, or
+    None where it read something and answered. Read from the conversation, not
+    from the answer's words: it says nothing of whether the answer is right.
+    Such a question can be handed to another agent
+    (`qmcp.questions_service`)."""
+    if answered.stopped:
+        return f"it was still calling tools after {MAX_TURNS} turns"
+    if not answered.text.strip():
+        return "it gave no answer"
+    if not answered.called:
+        return "it answered without reading anything"
+    if all(call.get("error") for call in answered.called):
+        return "every tool call it made was refused"
+    return None
 
 
 def tools_of(server: httpx.Client, app: str) -> list[dict[str, Any]]:
@@ -213,7 +233,8 @@ class Asker:
             calls = [call for call in calls if call is not None]
             if last or not calls:
                 text = "" if calls else answer_text(message.get("content") or "")
-                return Answered(text=text, called=called, seconds=self.clock() - started)
+                return Answered(text=text, called=called, seconds=self.clock() - started,
+                                stopped=bool(calls))
             messages.append({"role": "assistant", "content": message.get("content") or "",
                              **({"tool_calls": structured} if structured else {})})
             for name, arguments in calls:

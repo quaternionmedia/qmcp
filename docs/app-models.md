@@ -73,6 +73,61 @@ so nothing is asked of the human queue. An undecided app is not asked, and
 neither is a model whose digest is not the one chosen. The answer is kept, and
 counted as a use.
 
+## Asking over HTTP
+
+```bash
+curl -X POST <server>/v1/questions -H "Content-Type: application/json" \
+    -d '{"about": "repository", "question": "Is <owner/name> empty?"}'
+curl <server>/v1/questions/<id>
+```
+
+`about` is the name the tools begin with. It need not be on the roster: the
+repository tools ([integrations/repository.md](integrations/repository.md))
+belong to no app. The model is the one chosen for `about`; where nobody chose
+one, `qmcp.localmodel.MODEL`; where the service does not hold that, a model
+chosen for another app, at the digest it was chosen at. The answer names the
+model and the app it is chosen for.
+
+The model is offered the tools named `<about>_...` that declare they only
+read, and nothing else. It reads no file and cannot act, so no consent is
+asked on the human queue. The question runs as `qmcp localmodel answer <id>`
+in a process of its own, and one conversation, act or question runs at a time.
+
+| `state` | Means |
+|---|---|
+| `running` | the command is asking |
+| `answered` | `answer`, `called` and `seconds` are filled |
+| `failed` | nothing was answered, and `why` says what stopped it |
+| `stopped` | the command ended without saying |
+
+The POST answers 404 where the server publishes no reading tool under that
+name, and 409 while something else runs or where no model can be asked.
+
+### A question that is more than the model can answer
+
+`beyond` on a question says why it was: it gave no answer, it answered
+without reading anything, every call it made was refused, or its turns ran
+out. It is read from the conversation and says nothing of whether an answer
+is right.
+
+```bash
+curl -X POST <server>/v1/questions/<id>/hand-on
+```
+
+records the question, what the model read and what it said as an instruction,
+and runs nothing. Another agent takes it through either door:
+
+- `POST /v1/instructions/{id}/act` with a runtime or a topology, which asks
+  consent first;
+- a client of the Agent Host Protocol, which sends the returned `text` as a
+  turn ([integrations/agent-host-protocol.md](integrations/agent-host-protocol.md)).
+
+A question sent with `"hand_on": true` is handed on by its command as soon as
+it is found to be beyond the model, and `instruction` on the question is the
+instruction's id. `project` names the project that instruction is for;
+without it, the one its text names on the roster. A question is handed on
+once, and only after it has ended.
+
 ## Measuring a candidate
 
 ```bash
@@ -97,7 +152,8 @@ measurement is what its `--reason` can name.
 
 `GET /v1/model-choices` lists every app with its state, its choice, its
 counts and its measurements, and `GET /v1/model-choices/{project}` adds every row. Both are
-served on loopback only. No route writes a choice.
+served on loopback only. No route writes a choice. A question asked over HTTP
+is counted as a use, under what it is about.
 
 ## What it does not do
 

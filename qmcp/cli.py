@@ -3309,6 +3309,78 @@ def localmodel_ask(project: str, question: str, base_url: str | None) -> None:
     click.echo(f"  [{choice.model}, {answered.seconds:.1f}s, looked at: {looked}]")
 
 
+@localmodel.command("answer")
+@click.argument("question_id")
+@click.option("--base-url", default=None,
+              help="the qmcp server whose tools the model is offered (default: this machine's configured one)")
+def localmodel_answer(question_id: str, base_url: str | None) -> None:
+    """Answer the question `POST /v1/questions` took as QUESTION_ID.
+
+    The route named the model and what the question is about; this asks it as
+    `localmodel ask` does, keeps the answer, and writes on the question's row
+    which answer it is, or why there is none. A question sent to be handed
+    on is recorded as an instruction where it was more than the model could
+    answer from its tools.
+    """
+    from datetime import UTC, datetime
+
+    import httpx
+
+    from qmcp.client import MCPClient
+    from qmcp.db.models import AppAnswer, AskedQuestion
+    from qmcp.instructions.act import configured_rows
+    from qmcp.integrations.agents.adapters.ollama import Runtime
+    from qmcp.questions import Asker, CannotAsk, answer_row, beyond
+
+    rows = configured_rows()
+    with rows() as session:
+        AskedQuestion.__table__.create(session.connection(), checkfirst=True)
+        AppAnswer.__table__.create(session.connection(), checkfirst=True)
+        asked = session.get(AskedQuestion, question_id)
+        if asked is None:
+            raise click.ClickException(f"No question {question_id!r} was taken here.")
+        if asked.answer_id is not None or asked.why:
+            raise click.ClickException(f"Question {question_id} has ended; it is asked once.")
+        about, model, digest, question = asked.about, asked.model, asked.digest, asked.question
+        hands_on = asked.hand_on
+    server = httpx.Client(base_url=MCPClient(base_url=base_url).base_url if base_url
+                          else MCPClient().base_url)
+
+    def ended(answer: AppAnswer | None = None, why: str | None = None,
+              more: str | None = None) -> None:
+        with rows() as session:
+            row = session.get(AskedQuestion, question_id)
+            if answer is not None:
+                session.add(answer)
+                session.flush()
+                row.answer_id = answer.id
+            row.why, row.beyond, row.finished_at = why, more, datetime.now(UTC)
+            session.commit()
+        if not (hands_on and more):
+            return
+        try:
+            handed = server.post(f"/v1/questions/{question_id}/hand-on", json={}, timeout=10.0)
+            handed.raise_for_status()
+            click.echo(f"Handed on as instruction {handed.json()['instruction']}: {more}.")
+        except (httpx.HTTPError, ValueError, KeyError) as exc:
+            click.echo(f"It was not handed on ({type(exc).__name__}); `POST"
+                       f" /v1/questions/{question_id}/hand-on` does it.")
+
+    try:
+        served = ((Runtime().listed() or {}).get(model) or {}).get("digest")
+        if served != digest:
+            raise CannotAsk(f"{model} is not served here at {digest[:12]}")
+        asker = Asker(about, model, server)
+        answered = asker.ask(question)
+    except CannotAsk as exc:
+        ended(why=str(exc), more=str(exc))
+        raise click.ClickException(f"Nothing was answered: {exc}")
+    ended(answer=answer_row(asker, digest, question, answered), more=beyond(answered))
+    click.echo(answered.text or "It gave no answer.")
+    looked = ", ".join(call["tool"] for call in answered.called) or "nothing"
+    click.echo(f"  [{model}, {answered.seconds:.1f}s, looked at: {looked}]")
+
+
 @localmodel.command("measure")
 @click.argument("project")
 @click.option("--questions", "path", required=True,
