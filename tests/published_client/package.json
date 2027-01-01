@@ -7,6 +7,6 @@
   "license": "MIT",
   "dependencies": {
     "@microsoft/agent-host-protocol": "1.1.0",
-    "ws": "8.23.1"
+    "ws": "8.23.4"
   }
 }
