@@ -3,8 +3,10 @@
 An agent that acts in this clone is told the corpus's rules by `AGENTS.md`,
 which is a copy: the seed's page at `governance/qm/project-seed/ide/AGENTS.md`
 with the project's name filled in, followed by qmcp's own sections. The seed's
-workflows are copied the same way. A pin that moves without a re-copy leaves
-the page stating the rules of an earlier corpus, and nothing else reports it.
+workflows are copied the same way, and so are the commands under
+`.claude/commands/`, from the corpus's adapter. A pin that moves without a
+re-copy leaves each stating the rules of an earlier corpus, and nothing else
+reports it.
 
 What this cannot see: whether the pin is behind the corpus's `main`, whether a
 runtime reads `AGENTS.md` at all, and the pages under `governance/qm/handbook/`
@@ -19,6 +21,10 @@ One sentence of the seed's page deleted from `AGENTS.md`:
 A step's name changed in `.github/workflows/one-pr-check.yml`:
 
     AssertionError: these workflows differ from the seed's at the pin: ['one-pr-check.yml']
+
+A line deleted from `.claude/commands/handoff.md`:
+
+    AssertionError: these commands differ from the adapter's at the pin: ['handoff.md']
 """
 
 from __future__ import annotations
@@ -28,6 +34,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SEED = ROOT / "governance" / "qm" / "project-seed"
+ADAPTER = ROOT / "governance" / "qm" / "adapters" / "claude-code" / "commands"
 OWN = "## Setting up, and running the suite"
 """The heading qmcp's own sections start at; everything above it is the seed's."""
 
@@ -67,3 +74,12 @@ def test_each_copied_workflow_is_the_seeds_at_the_pin() -> None:
     stale = [s.name for s, c in held if s.read_bytes().replace(b"\r\n", b"\n")
              != c.read_bytes().replace(b"\r\n", b"\n")]
     assert not stale, f"these workflows differ from the seed's at the pin: {stale}"
+
+
+def test_each_copied_command_is_the_adapters_at_the_pin() -> None:
+    held = [(a, ROOT / ".claude" / "commands" / a.name) for a in sorted(ADAPTER.glob("*.md"))]
+    held = [(a, c) for a, c in held if c.is_file()]
+    assert held, "no adapter command is copied here, so nothing was compared"
+    stale = [a.name for a, c in held if a.read_bytes().replace(b"\r\n", b"\n")
+             != c.read_bytes().replace(b"\r\n", b"\n")]
+    assert not stale, f"these commands differ from the adapter's at the pin: {stale}"
