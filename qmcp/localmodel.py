@@ -65,6 +65,10 @@ SYSTEM_DRIVE_FLOOR = 20_000_000_000
 # line -- which is also why the plan's last step uses it.
 ENDPOINT = "http://127.0.0.1:11434"
 
+INSTALL = ("winget install --id Ollama.Ollama --exact --accept-package-agreements "
+           "--accept-source-agreements")
+"""The command that installs the runtime, where `winget` is the installer."""
+
 
 @dataclass(frozen=True)
 class Volume:
@@ -238,10 +242,7 @@ def plan(check: Check, models_dir: str | None = None) -> Plan:
         target = str(Path(f"{volume.name}:/") / "ollama" / "models")
 
     if check.ollama is None:
-        made.steps.append((
-            "winget install --id Ollama.Ollama --exact --accept-package-agreements "
-            "--accept-source-agreements",
-            "install the runtime; it is not here yet"))
+        made.steps.append((INSTALL, "install the runtime; it is not here yet"))
 
     made.steps.append((
         f'setx OLLAMA_MODELS "{target}"',
@@ -277,6 +278,12 @@ def plan(check: Check, models_dir: str | None = None) -> Plan:
         "terminal, which is every script and every check. The service is what "
         "a worker talks to anyway, so this proves the thing that matters"))
     return made
+
+
+def installed(environ: Mapping[str, str] | None = None) -> tuple[str | None, bool]:
+    """Where the runtime is on this machine, or None, and whether a shell
+    finds it by name. Reads the PATH and one folder; runs nothing."""
+    return _install(os.environ if environ is None else environ)
 
 
 def _powershell(script: str) -> str:

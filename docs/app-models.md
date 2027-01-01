@@ -155,6 +155,23 @@ counts and its measurements, and `GET /v1/model-choices/{project}` adds every ro
 served on loopback only. No route writes a choice. A question asked over HTTP
 is counted as a use, under what it is about.
 
+## Whether the model is ready
+
+`GET /v1/model-ready?project=<name>` says which model an act for the project
+would run on, by the rule above, and whether the local service serves it at
+the digest it was chosen at. Without `project` it answers for a project nobody
+chose a model for. It is served on loopback only, and it installs, starts and
+pulls nothing.
+
+| Field | What it holds |
+|---|---|
+| `state` | `not installed`, `stopped`, `running without the model` or `ready` |
+| `why` | The same in a sentence |
+| `model` | The model an act would run on now, its digest, the project it is chosen for, and `stands_in` where that is another project. Null unless `state` is `ready` |
+| `wanted` | The model that makes it ready: the project's choice, else qmcp's own, with the `bytes` a pull downloads where qmcp knows them |
+| `service` | The endpoint, whether it answers, and the path of the install |
+| `fix` | One step: `act` is `install`, `start` or `pull`, `command` runs it, `bytes` is what it downloads, and `says` is what it does. Null once `state` is `ready` |
+
 ## What it does not do
 
 - It does not say that a model is fit for an app. `reason` is the person's.
