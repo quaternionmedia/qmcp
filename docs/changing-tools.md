@@ -29,6 +29,20 @@ test can check; the rest are for the person making the change.
 6. **Write the reference page**, `docs/integrations/<app>.md`, and link it from
    `docs/README.md`, `docs/integrations/index.md` and `docs/tools.md`.
 
+## Adding a tool that asks the host or reads a clone
+
+The repository tools, [`integrations/repository.md`](integrations/repository.md),
+ask the host that holds the repositories and search a clone on this machine.
+The steps above hold, with these in place of the first and third:
+
+1. **Ask the host through `gh`, with a read and nothing else.** Each call
+   draws on the allowance of the account signed in there, so the reference
+   page says how many requests a tool makes. A tool never runs a command that
+   changes the host: it returns the command, as a proposal a person makes.
+2. **Take a path only as a clone to search**, refuse one that is not a git
+   clone, and read tracked files only.
+3. **Check the name before anything is run.** It is an argument to a command.
+
 ## What prevents a wrong call
 
 | The mistake | What prevents it |

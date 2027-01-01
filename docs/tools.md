@@ -303,6 +303,17 @@ No tool writes, syncs, or has dossier ask GitHub.
 
 ---
 
+## Repository Tools
+
+`repository_facts`, `repository_successor`, `repository_references`,
+`repository_archive_proposal` and `repository_triage` say what the host and a
+clone hold on one repository, computed with no model;
+[integrations/repository.md](integrations/repository.md) is their reference.
+
+No tool writes. The proposal names the act of archiving, which a person makes.
+
+---
+
 ## codecartographer Tools
 
 `codecartographer_projects`, `codecartographer_project`,
@@ -347,7 +358,7 @@ holds `approve` for it. No call waits for the person.
 Each definition carries `reads_only`. It is true when the tool's registration
 says the tool reads from a service qmcp is configured with and changes nothing
 there: the alfred, apothecary, looksatwords, dossier,
-codecartographer and family tools that list or look something up.
+codecartographer, family and repository tools that list or look something up.
 False says only that nothing declared it, so `echo`, which changes nothing
 either, is published as false. The mark is the registration's word. Nothing
 checks a handler against it, so a tool marked wrongly is published wrongly.

@@ -47,6 +47,7 @@ one of them.
 - [`integrations/dossier.md`](integrations/dossier.md): the projects dossier tracks, read
 - [`integrations/codecartographer.md`](integrations/codecartographer.md): codecartographer's map of projects and its construct vocabulary, read
 - [`integrations/family.md`](integrations/family.md): a family's hub, its members and its deliveries, read
+- [`integrations/repository.md`](integrations/repository.md): what the host and a clone say of a repository, and the act of archiving it, proposed and not made
 - [`integrations/agent-host-protocol.md`](integrations/agent-host-protocol.md): the Agent Host Protocol, as a client and as a host
 - [`agentframework/runners.md`](agentframework/runners.md): how a flow's steps are built
 
