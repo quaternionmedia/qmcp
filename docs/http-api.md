@@ -49,6 +49,7 @@ server asks nobody who they are.
 | `/v1/instructions/voice` | GET | loopback | The spoken instruction's progress |
 | `/v1/model-choices` | GET | loopback | Every app, the local model chosen for it, and what has run ([app-models.md](app-models.md)) |
 | `/v1/model-choices/{project}` | GET | loopback | One app, with every choice made for it |
+| `/v1/model-ready` | GET | loopback | Whether an act for `?project=` would find its model on the local service, and the one step that makes it so. It starts and downloads nothing ([app-models.md](app-models.md#whether-the-model-is-ready)) |
 | `/v1/questions` | POST | loopback | Put one question to a local model that holds only the reading tools named `<about>_...`. No consent is asked ([app-models.md](app-models.md#asking-over-http)) |
 | `/v1/questions/{id}` | GET | loopback | One question: its state, its answer, the tool calls behind it, and whether it was more than the model could answer |
 | `/v1/questions/{id}/hand-on` | POST | loopback | Record an ended question as an instruction for another agent. Nothing runs |

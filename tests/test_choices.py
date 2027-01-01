@@ -19,12 +19,21 @@ import qmcp.cli as cli
 from qmcp import choices, licences
 from qmcp.agentframework.models import Models
 from qmcp.agentframework.models.enums import ModelProvider
-from qmcp.choices import NotChosen, board, chosen_for, prepare, standing, standing_in, withdrawal
+from qmcp.choices import (
+    NotChosen,
+    board,
+    chosen_for,
+    prepare,
+    readiness,
+    standing,
+    standing_in,
+    withdrawal,
+)
 from qmcp.db.models import Instruction, InstructionSource, InstructionStatus, ModelChoice
 from qmcp.instructions import act as act_module
 from qmcp.instructions.act import act, rows_at
 from qmcp.integrations.agents.adapters import ollama
-from qmcp.localmodel import MODEL, MODEL_DIGEST, MODEL_LICENSE
+from qmcp.localmodel import INSTALL, MODEL, MODEL_BYTES, MODEL_DIGEST, MODEL_LICENSE
 from qmcp.spend import Budget
 from qmcp.topology_designs import sessions_at
 from tests.test_instructions_act import _Queue
@@ -333,3 +342,128 @@ def test_the_board_is_read_over_http_and_no_route_writes_it(tmp_path):
 
 def test_the_server_serves_the_board_on_loopback(client):
     assert client.get("/v1/model-choices").status_code == 200
+
+
+# --- whether the model is ready ------------------------------------------------------------
+
+HERE = (r"C:\Programs\Ollama\ollama.exe", False)
+
+
+def _listed(served):
+    return {name: {"digest": digest} for name, digest in served.items()}
+
+
+def test_a_machine_without_the_service_is_told_the_command_that_installs_it():
+    """Mutation: read `stopped` wherever nothing answers -- red."""
+    found = readiness("apothecary", [], None, (None, True), installer=True)
+    assert (found["state"], found["model"]) == ("not installed", None)
+    assert found["fix"] == {"act": "install", "command": INSTALL, "bytes": None,
+                            "says": "Installs the model service"}
+    assert found["service"] == {"endpoint": "http://127.0.0.1:11434", "answers": False,
+                                "installed": False, "path": None}
+    printed = readiness("apothecary", [], None, (None, True))["fix"]
+    assert printed["command"] == "uv run qmcp localmodel plan" and "runs none" in printed["says"]
+
+
+def test_an_installed_service_that_does_not_answer_is_stopped_and_started_by_its_own_path():
+    """Mutation: name the bare `ollama` for an install off the PATH -- red."""
+    found = readiness("apothecary", [], None, HERE)
+    assert found["state"] == "stopped" and found["service"]["installed"] is True
+    assert found["fix"]["act"] == "start" and found["fix"]["bytes"] is None
+    assert found["fix"]["command"] == f'& "{HERE[0]}" serve'
+    assert readiness(None, [], None, ("/usr/bin/ollama", True))["fix"]["command"] == "ollama serve"
+
+
+def test_a_service_without_the_model_names_the_pull_and_its_size():
+    """Mutation: leave `bytes` out for qmcp's own model -- red."""
+    found = readiness("apothecary", [], {}, HERE)
+    assert found["state"] == "running without the model" and found["model"] is None
+    assert found["wanted"] == {"name": MODEL, "digest": MODEL_DIGEST, "bytes": MODEL_BYTES,
+                               "chosen_for": None}
+    assert found["fix"]["act"] == "pull" and found["fix"]["bytes"] == MODEL_BYTES
+    assert found["fix"]["command"] == f'& "{HERE[0]}" pull {MODEL}'
+    assert "4.7 GB" in found["fix"]["says"]
+    # A service that answers is installed, whether or not its program was found.
+    assert readiness(None, [], {}, (None, True))["service"]["installed"] is True
+
+
+def test_a_chosen_model_is_wanted_at_its_digest_and_its_size_is_not_guessed():
+    """Mutation: compare names only -- the second reads `ready`."""
+    made = [_prepare()]
+    missing = readiness("apothecary", made, _listed({MODEL: MODEL_DIGEST}))
+    assert missing["state"] == "running without the model"
+    assert missing["wanted"] == {"name": "small:4b", "digest": A, "bytes": None,
+                                 "chosen_for": "apothecary"}
+    assert missing["fix"]["command"] == "ollama pull small:4b"
+    moved = readiness("apothecary", made, _listed({"small:4b": B}))
+    assert moved["state"] == "running without the model"
+    assert B[:12] in moved["fix"]["says"] and A[:12] in moved["fix"]["says"]
+    ready = readiness("apothecary", made, _listed({"small:4b": A}))
+    assert (ready["state"], ready["fix"]) == ("ready", None)
+    assert ready["model"] == {"name": "small:4b", "digest": A, "chosen_for": "apothecary",
+                              "stands_in": False}
+
+
+def test_a_model_standing_in_is_ready_and_says_whose_it_is():
+    found = readiness("apothecary", [_prepare(project="rad")], _listed({"small:4b": A}))
+    assert found["state"] == "ready" and found["fix"] is None
+    assert found["model"]["chosen_for"] == "rad" and found["model"]["stands_in"] is True
+    assert found["wanted"]["name"] == MODEL and "stands in" in found["why"]
+
+
+@pytest.mark.parametrize(("whose", "served"), [
+    ("apothecary", {"small:4b": A, MODEL: MODEL_DIGEST}),
+    ("apothecary", {MODEL: MODEL_DIGEST}),
+    ("apothecary", {"small:4b": B}),
+    ("apothecary", {}),
+    ("rad", {"small:4b": A}),
+    ("rad", {"small:4b": B}),
+    ("rad", {MODEL: MODEL_DIGEST, "small:4b": A}),
+    (None, {MODEL: MODEL_DIGEST}),
+    (None, {}),
+])
+def test_what_it_says_is_what_an_act_does(tmp_path, whose, served):
+    """The model it names is the one the act asks, and where it names none the
+    act asks nobody.
+
+    Mutation: try a stand-in before qmcp's own in `model_to_ask` -- red."""
+    made = [_prepare(project=whose)] if whose else []
+    found = readiness("apothecary", made, _listed(served))
+    client, asked = _service(served)
+
+    queue, done = _act(_inbox(tmp_path, *made), tmp_path, client)
+
+    if found["state"] == "ready":
+        assert done.status == "done" and {r["model"] for r in asked} == {found["model"]["name"]}
+    else:
+        assert done.status == "recorded" and asked == [] and queue.requests == {}
+
+
+def test_readiness_is_read_over_http_and_the_route_starts_nothing(tmp_path):
+    """Mutation: drop the route from `register` -- red."""
+    _inbox(tmp_path, _prepare())
+    reads = []
+
+    def listed():
+        reads.append("listed")
+        return _listed({"small:4b": A})
+
+    app = FastAPI()
+    choices.register(app, names=lambda: NAMES, sessions=sessions_at(tmp_path / "inbox.db"),
+                     served=listed, install=lambda: (HERE, True))
+    client = TestClient(app)
+
+    mine = client.get("/v1/model-ready", params={"project": "apothecary"}).json()
+    assert (mine["state"], mine["model"]["name"], mine["fix"]) == ("ready", "small:4b", None)
+    other = client.get("/v1/model-ready").json()
+    assert other["project"] is None and other["model"]["stands_in"] is True
+    assert reads == ["listed", "listed"]
+    for method in (client.post, client.put, client.delete):
+        assert method("/v1/model-ready").status_code == 405
+
+
+def test_the_server_serves_readiness_on_loopback(client, monkeypatch):
+    monkeypatch.setattr(choices, "_served", lambda: None)
+    monkeypatch.setattr(choices, "_install", lambda: ((None, True), False))
+    found = client.get("/v1/model-ready", params={"project": "qmcp"}).json()
+    assert found["state"] == "not installed" and found["fix"]["act"] == "install"

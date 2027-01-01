@@ -8,7 +8,9 @@ A choice names one rostered app and one local model, with its digest and its
 licence. Rows are appended and never edited; the newest row for an app is what
 stands, and an app with none, or whose newest is a withdrawal, is `undecided`.
 `qmcp.instructions.act` runs an app's instructions on the model chosen for it,
-where the runtime is one that takes a model. `model_to_ask` names the model a
+where the runtime is one that takes a model. `readiness` says whether that
+model is served and the one step that makes it so, and `GET /v1/model-ready`
+answers with it. `model_to_ask` names the model a
 question over HTTP is put to (`qmcp.questions_service`).
 
 The decision is `adr/DRAFT-a-person-chooses-the-model-that-assists-each-app.md`
@@ -235,11 +237,102 @@ def model_to_ask(about: str, made: Iterable[ModelChoice],
                     f" {name} nor a model chosen for another app")
 
 
-def register(app: Any, names: Any = None, sessions: Any = None) -> None:
+NOT_INSTALLED, STOPPED, NO_MODEL, READY = (
+    "not installed", "stopped", "running without the model", "ready")
+"""What `readiness` says of the model service, in the order a machine passes
+through them."""
+
+
+def readiness(project: str | None, made: Iterable[ModelChoice],
+              served: Mapping[str, Mapping[str, Any]] | None,
+              install: tuple[str | None, bool] = (None, True),
+              installer: bool = False) -> dict[str, Any]:
+    """Whether an act for `project` would find its model, and what to do where
+    it would not.
+
+    `model` is what `model_to_ask` names: the model the act would run on now,
+    or None. `wanted` is the model that makes it ready: the one chosen for
+    `project`, else qmcp's own. `fix` is one step, by `act` (`install`,
+    `start` or `pull`), with the command that makes it and the bytes it
+    downloads where qmcp knows them; None once `state` is `ready`.
+
+    `served` is what the model service lists, by name, or None where it does
+    not answer. `install` is `qmcp.localmodel.installed`'s answer, and
+    `installer` whether `winget` is here. Reads what it is handed and nothing
+    else.
+    """
+    from qmcp.localmodel import ENDPOINT, INSTALL, MODEL, MODEL_BYTES, MODEL_DIGEST
+
+    made = tuple(made)
+    path, on_path = install
+    choice = standing(made).get(project) if project else None
+    name, digest = (choice.model, choice.digest) if choice else (MODEL, MODEL_DIGEST)
+    size = MODEL_BYTES if (name, digest) == (MODEL, MODEL_DIGEST) else None
+    wanted = {"name": name, "digest": digest, "bytes": size,
+              "chosen_for": choice.project if choice else None}
+    program = "ollama" if path is None or on_path else f'& "{path}"'
+    model, why, fix = None, "", None
+    try:
+        held, at, whose = model_to_ask(project or "this project", made, served)
+        model = {"name": held, "digest": at, "chosen_for": whose,
+                 "stands_in": whose is not None and whose != project}
+        state = READY
+        why = (f"{held} is served here at the digest it was chosen at"
+               + (f"; it is chosen for {whose} and stands in, since nobody has chosen"
+                  f" one for {project or 'this project'} and {MODEL} is not served"
+                  if model["stands_in"] else ""))
+    except NotChosen as exc:
+        why = str(exc)
+        if served is not None:
+            state = NO_MODEL
+            listed = (served.get(name) or {}).get("digest")
+            fix = {"act": "pull", "command": f"{program} pull {name}", "bytes": size,
+                   "says": (f"Downloads {name}"
+                            + (f", about {size / 1e9:.1f} GB" if size else "")
+                            + (f". The service holds it at {listed[:12]} and not at"
+                               f" {digest[:12]}; this fetches what the name holds now"
+                               if listed else ""))}
+        elif path is not None:
+            state = STOPPED
+            fix = {"act": "start", "command": f"{program} serve", "bytes": None,
+                   "says": f"Starts the model service at {ENDPOINT}. It downloads nothing"}
+        else:
+            state = NOT_INSTALLED
+            fix = {"act": "install",
+                   "command": INSTALL if installer else "uv run qmcp localmodel plan",
+                   "bytes": None,
+                   "says": ("Installs the model service" if installer else
+                            "Prints the commands that install the model service, and"
+                            " runs none")}
+    return {"project": project, "state": state, "why": why, "model": model, "wanted": wanted,
+            "service": {"endpoint": ENDPOINT, "answers": served is not None,
+                        "installed": path is not None or served is not None, "path": path},
+            "fix": fix}
+
+
+def _served() -> Mapping[str, Mapping[str, Any]] | None:
+    from qmcp.integrations.agents.adapters.ollama import Runtime
+
+    return Runtime().listed()
+
+
+def _install() -> tuple[tuple[str | None, bool], bool]:
+    import shutil
+
+    from qmcp.localmodel import installed
+
+    return installed(), shutil.which("winget") is not None
+
+
+def register(app: Any, names: Any = None, sessions: Any = None, served: Any = None,
+             install: Any = None) -> None:
     """The board over HTTP, read-only: `GET /v1/model-choices`, and one app's
     with every row at `GET /v1/model-choices/{project}`. No route writes a
-    choice; a person's command does."""
+    choice; a person's command does. `GET /v1/model-ready` is `readiness`
+    over HTTP. `served` and `install` default to the local model service and
+    this machine; a test hands in its own."""
     from fastapi import HTTPException
+    from fastapi.concurrency import run_in_threadpool
     from sqlmodel import select
 
     if sessions is None:
@@ -276,3 +369,15 @@ def register(app: Any, names: Any = None, sessions: Any = None) -> None:
             raise HTTPException(status_code=404, detail=f"{project!r} is not on the roster")
         history = [as_data(r) for r in sorted(made, key=lambda r: r.id or 0, reverse=True)]
         return {**row, "history": history}
+
+    @app.get("/v1/model-ready")
+    async def model_ready(project: str | None = None) -> dict[str, Any]:
+        """Whether an act for `project` would find its model on the local
+        service, and the one step that makes it so where it would not. With
+        no `project`, an act for a project nobody chose a model for. It
+        starts, installs and pulls nothing."""
+        async with sessions() as session:
+            made = (await session.execute(select(ModelChoice))).scalars().all()
+        listed = await run_in_threadpool(served or _served)
+        found, installer = await run_in_threadpool(install or _install)
+        return readiness((project or "").strip() or None, made, listed, found, installer)
